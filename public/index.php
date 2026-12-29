@@ -63,6 +63,8 @@ if ($uri === '/' || $uri === '/productos' || $uri === '/nosotros' || $uri === '/
     (new ApiController())->pollNotifications();
 } elseif ($uri === '/api/notifications/ack' && $method === 'POST') {
     (new ApiController())->ackNotification();
+} elseif ($uri === '/api/client/messages' && $method === 'GET') {
+    (new ApiController())->clientMessages();
 } elseif ($uri === '/ingresar' && $method === 'GET') {
     (new AuthController())->showAuth();
 } elseif ($uri === '/ingresar' && $method === 'POST') {

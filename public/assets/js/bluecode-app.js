@@ -127,70 +127,98 @@
   }
 
   // Background Poller for Admin & Client Notifications
-  let adminModalOpen = false;
+  let modalOpen = false;
   function startNotificationPoller() {
     const role = document.body.dataset.notifRole || 'client';
     const ticketRef = localStorage.getItem('bcba_last_ticket') || '';
 
     async function checkNow() {
       try {
-        const res = await fetch(`/api/notifications/poll?role=${encodeURIComponent(role)}&ref=${encodeURIComponent(ticketRef)}`);
+        const currentTicket = localStorage.getItem('bcba_last_ticket') || ticketRef;
+        const res = await fetch(`/api/notifications/poll?role=${encodeURIComponent(role)}&ref=${encodeURIComponent(currentTicket)}`);
         if (!res.ok) return;
         const data = await res.json();
         if (!data.notifications || data.notifications.length === 0) return;
+        if (modalOpen) return;
+        modalOpen = true;
 
-        if (role === 'admin') {
-          if (adminModalOpen) return;
-          adminModalOpen = true;
-          window.playBlueCodeChime();
-          const ids = data.notifications.map((n) => n.id);
-          const listHtml = data.notifications.map((n) =>
-            `<div class="text-left p-2.5 rounded-lg bg-slate-900/80 border border-cyan-500/30 mb-2"><div class="font-semibold text-cyan-300 text-sm">${n.title}</div><div class="text-xs text-slate-300 mt-0.5">${n.body}</div></div>`
-          ).join('');
+        window.playBlueCodeChime();
+        const ids = data.notifications.map((n) => n.id);
+        const listHtml = data.notifications.map((n) =>
+          `<div class="text-left p-2.5 rounded-lg bg-slate-900/80 border border-cyan-500/30 mb-2"><div class="font-semibold text-cyan-300 text-sm">${n.title}</div><div class="text-xs text-slate-300 mt-0.5">${n.body}</div></div>`
+        ).join('');
 
-          if ('Notification' in window && Notification.permission === 'granted' && swRegistration && swRegistration.active) {
-            swRegistration.active.postMessage({
-              type: 'SHOW_NOTIFICATION',
-              payload: { title: data.notifications[0].title, body: data.notifications[0].body, url: '/admin#tab-requests' }
-            });
-          }
-
-          if (window.Swal) {
-            Swal.fire({
-              icon: 'info',
-              title: `Tienes ${data.notifications.length} aviso(s) nuevo(s)`,
-              html: `<div class="max-h-60 overflow-y-auto">${listHtml}</div>`,
-              customClass: { popup: 'bc-swal' },
-              allowOutsideClick: false,
-              allowEscapeKey: false,
-              confirmButtonColor: '#0099CC',
-              confirmButtonText: 'Aceptar y Ver'
-            }).then(async () => {
-              await fetch('/api/notifications/ack', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ ids })
-              });
-              adminModalOpen = false;
-              const hasReq = data.notifications.some((n) => n.category === 'custom_request');
-              if (hasReq) {
-                location.hash = 'tab-requests';
-                location.reload();
-              }
-            });
-          }
-          return;
+        if ('Notification' in window && Notification.permission === 'granted' && swRegistration && swRegistration.active) {
+          swRegistration.active.postMessage({
+            type: 'SHOW_NOTIFICATION',
+            payload: {
+              title: data.notifications[0].title,
+              body: data.notifications[0].body,
+              url: role === 'admin' ? '/admin#tab-requests' : '/#desarrollos'
+            }
+          });
         }
 
-        data.notifications.forEach((n) => {
-          triggerSystemNotification(n.title, n.body, '/#desarrollos');
-        });
-      } catch (e) {}
+        if (window.Swal) {
+          Swal.fire({
+            icon: 'info',
+            title: role === 'admin' ? `Tienes ${data.notifications.length} aviso(s) nuevo(s)` : '¡Nueva respuesta de Blue Code BA!',
+            html: `<div class="max-h-60 overflow-y-auto">${listHtml}</div>`,
+            customClass: { popup: 'bc-swal' },
+            allowOutsideClick: false,
+            allowEscapeKey: false,
+            confirmButtonColor: '#0099CC',
+            confirmButtonText: role === 'admin' ? 'Aceptar y Ver' : 'Aceptar'
+          }).then(async () => {
+            await fetch('/api/notifications/ack', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ role, ids })
+            });
+            modalOpen = false;
+            if (role === 'admin' && data.notifications.some((n) => n.category === 'custom_request')) {
+              location.hash = 'tab-requests';
+              location.reload();
+            }
+          });
+        } else {
+          modalOpen = false;
+        }
+      } catch (e) {
+        modalOpen = false;
+      }
     }
 
     checkNow();
     setInterval(checkNow, 8000);
   }
+
+  window.openClientMessagesModal = async function () {
+    const ticket = localStorage.getItem('bcba_last_ticket') || '';
+    const res = await fetch(`/api/client/messages?ticket=${encodeURIComponent(ticket)}`);
+    const data = await res.json();
+    const reqs = data.requests || [];
+    let html = '';
+    if (reqs.length === 0) {
+      html = '<p class="text-xs text-slate-400">Aún no hay solicitudes asociadas a tu sesión o navegador.</p>';
+    } else {
+      html = reqs.map((r) => {
+        const msgs = (r.messages || []).map((m) =>
+          `<div class="p-2 rounded-lg text-xs mt-1.5 ${m.sender_type === 'admin' ? 'bg-cyan-950/60 border border-cyan-500/30 text-cyan-100' : 'bg-slate-800 text-slate-200'}"><strong>${m.sender_name}:</strong> ${m.message}</div>`
+        ).join('') || '<div class="text-[11px] text-slate-400 mt-1">En análisis — sin respuestas aún.</div>';
+        return `<div class="text-left p-3 rounded-xl bg-slate-900/80 border border-slate-700 mb-3"><div class="flex justify-between text-xs"><strong class="text-cyan-300 font-mono">${r.ticket_code}</strong><span class="uppercase text-[10px] px-2 py-0.5 rounded bg-slate-800 text-amber-300">${r.status}</span></div><div class="text-xs text-slate-300 mt-1">${r.project_type}</div>${msgs}</div>`;
+      }).join('');
+    }
+    if (window.Swal) {
+      Swal.fire({
+        title: 'Seguimiento de Mis Solicitudes',
+        html: `<div class="max-h-72 overflow-y-auto">${html}</div>`,
+        customClass: { popup: 'bc-swal' },
+        confirmButtonColor: '#0099CC',
+        confirmButtonText: 'Cerrar'
+      });
+    }
+  };
 
   // 5. Analytics Click & View Tracker
   function trackEvent(eventType, pagePath, elementId, elementLabel) {

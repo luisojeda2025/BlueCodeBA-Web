@@ -266,33 +266,63 @@ class ApiController
             $this->json(['notifications' => $rows]);
         }
 
-        if ($ref === '') {
+        SecurityService::startSecureSession();
+        $clientEmail = (string) ($_SESSION['client_email'] ?? '');
+        if ($ref === '' && $clientEmail === '') {
             $this->json(['notifications' => []]);
         }
-        $stmt = $pdo->prepare("SELECT id, title, body, category, created_at FROM notifications WHERE target_role = 'client' AND target_ref = ? AND is_read = 0 ORDER BY id DESC LIMIT 5");
-        $stmt->execute([$ref]);
+
+        $sql = "SELECT id, title, body, category, target_ref, created_at
+                FROM notifications
+                WHERE target_role = 'client' AND is_read = 0
+                  AND (target_ref = ? OR (? <> '' AND target_ref IN (SELECT ticket_code FROM custom_requests WHERE client_email = ?)))
+                ORDER BY id DESC LIMIT 10";
+        $stmt = $pdo->prepare($sql);
+        $stmt->execute([$ref, $clientEmail, $clientEmail]);
         $rows = $stmt->fetchAll();
-        if ($rows) {
-            $ids = array_column($rows, 'id');
-            $in = implode(',', array_map('intval', $ids));
-            $pdo->exec("UPDATE notifications SET is_read = 1 WHERE id IN ({$in})");
-        }
         $this->json(['notifications' => $rows]);
     }
 
     public function ackNotification(): void
     {
         SecurityService::startSecureSession();
-        if (empty($_SESSION['user_id'])) {
+        $data = $this->readJsonBody();
+        $role = ($data['role'] ?? 'admin') === 'client' ? 'client' : 'admin';
+        if ($role === 'admin' && empty($_SESSION['user_id'])) {
             $this->json(['ok' => false], 403);
         }
-        $data = $this->readJsonBody();
         $ids = $data['ids'] ?? [];
         if (!is_array($ids) || count($ids) === 0) {
             $this->json(['ok' => true]);
         }
         $clean = implode(',', array_map('intval', $ids));
-        Database::getInstance()->exec("UPDATE notifications SET is_read = 1 WHERE target_role = 'admin' AND id IN ({$clean})");
+        Database::getInstance()->exec("UPDATE notifications SET is_read = 1 WHERE target_role = '{$role}' AND id IN ({$clean})");
         $this->json(['ok' => true]);
+    }
+
+    public function clientMessages(): void
+    {
+        SecurityService::startSecureSession();
+        $ticket = trim((string) ($_GET['ticket'] ?? ''));
+        $email = (string) ($_SESSION['client_email'] ?? '');
+        if ($ticket === '' && $email === '') {
+            $this->json(['requests' => []]);
+        }
+        $pdo = Database::getInstance();
+        $stmt = $pdo->prepare(
+            "SELECT id, ticket_code, project_type, status, created_at
+             FROM custom_requests
+             WHERE ticket_code = ? OR (? <> '' AND client_email = ?)
+             ORDER BY id DESC LIMIT 10"
+        );
+        $stmt->execute([$ticket, $email, $email]);
+        $reqs = $stmt->fetchAll();
+
+        $mStmt = $pdo->prepare('SELECT sender_type, sender_name, message, created_at FROM custom_request_messages WHERE request_id = ? ORDER BY id ASC');
+        foreach ($reqs as &$r) {
+            $mStmt->execute([(int) $r['id']]);
+            $r['messages'] = $mStmt->fetchAll();
+        }
+        $this->json(['requests' => $reqs]);
     }
 }

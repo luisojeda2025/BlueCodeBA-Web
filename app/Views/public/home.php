@@ -280,6 +280,9 @@ function bc_social_svg(string $platform): string {
           <div class="font-semibold text-white">¿Qué sucede al enviar tu pedido?</div>
           <p>1. Se genera un código de ticket único y se notifica en tiempo real a nuestro equipo.</p>
           <p>2. Recibirás alertas sonoras y visuales cuando te respondamos desde la plataforma.</p>
+          <button type="button" onclick="openClientMessagesModal()" class="mt-2 inline-flex px-3.5 py-2 rounded-xl font-semibold bg-cyan-500/20 text-cyan-300 border border-cyan-400/30 hover:bg-cyan-500/30 transition" data-track="btn_mis_solicitudes">
+            Ver Respuestas / Mis Solicitudes
+          </button>
         </div>
       </div>
 
