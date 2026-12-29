@@ -221,9 +221,9 @@ function bc_social_svg(string $platform): string {
       ?>
       <article x-show="category === 'Todos' || category === '<?= $e($p['category']) ?>'" class="glass-card rounded-2xl p-6 flex flex-col justify-between">
         <div>
-          <div class="mb-4 rounded-xl overflow-hidden border border-slate-800 bg-slate-900/80 h-44 flex items-center justify-center">
+          <div class="mb-4 rounded-xl overflow-hidden border border-slate-800 bg-slate-950/90 aspect-video w-full flex items-center justify-center p-2">
             <?php if (!empty($p['image_url'])): ?>
-              <img src="<?= $e($p['image_url']) ?>" alt="<?= $e($p['name']) ?>" loading="lazy" class="w-full h-full object-cover">
+              <img src="<?= $e($p['image_url']) ?>" alt="<?= $e($p['name']) ?>" loading="lazy" class="max-w-full max-h-full w-auto h-auto object-contain rounded-lg">
             <?php else: ?>
               <div class="text-center p-4 space-y-2">
                 <img src="/assets/img/logo.png" alt="Blue Code BA" class="h-8 mx-auto opacity-60">
@@ -273,9 +273,9 @@ function bc_social_svg(string $platform): string {
         ], JSON_UNESCAPED_UNICODE), ENT_QUOTES, 'UTF-8');
       ?>
       <article x-show="category === 'Todos' || category === '<?= $e($p['category']) ?>'" class="glass-card rounded-2xl p-4 sm:p-5 flex flex-col md:flex-row items-start md:items-center gap-5">
-        <div class="w-full md:w-32 h-24 shrink-0 rounded-xl overflow-hidden border border-slate-800 bg-slate-900/80 flex items-center justify-center">
+        <div class="w-full md:w-36 h-24 shrink-0 rounded-xl overflow-hidden border border-slate-800 bg-slate-950/90 flex items-center justify-center p-1.5">
           <?php if (!empty($p['image_url'])): ?>
-            <img src="<?= $e($p['image_url']) ?>" alt="<?= $e($p['name']) ?>" loading="lazy" class="w-full h-full object-cover">
+            <img src="<?= $e($p['image_url']) ?>" alt="<?= $e($p['name']) ?>" loading="lazy" class="max-w-full max-h-full w-auto h-auto object-contain rounded-md">
           <?php else: ?>
             <img src="/assets/img/logo.png" alt="Blue Code BA" class="h-6 opacity-60">
           <?php endif; ?>

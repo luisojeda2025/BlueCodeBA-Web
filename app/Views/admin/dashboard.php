@@ -145,7 +145,7 @@ $e = [SecurityService::class, 'e'];
               </div>
               <template x-if="prodForm.image_url">
                 <div class="flex items-center gap-2">
-                  <img :src="prodForm.image_url" alt="Vista previa" class="h-12 w-20 object-cover rounded-lg border border-cyan-500/40">
+                  <img :src="prodForm.image_url" alt="Vista previa" class="h-12 w-20 object-contain bg-slate-950 p-0.5 rounded-lg border border-cyan-500/40">
                   <span class="text-[11px] text-emerald-400">Imagen actual</span>
                 </div>
               </template>
@@ -181,7 +181,7 @@ $e = [SecurityService::class, 'e'];
               <tr>
                 <td class="py-2">
                   <?php if (!empty($p['image_url'])): ?>
-                    <img src="<?= $e($p['image_url']) ?>" alt="" class="w-12 h-8 object-cover rounded-md border border-slate-700">
+                    <img src="<?= $e($p['image_url']) ?>" alt="" class="w-12 h-8 object-contain bg-slate-950 p-0.5 rounded-md border border-slate-700">
                   <?php else: ?>
                     <div class="w-12 h-8 rounded-md bg-slate-800 border border-slate-700 flex items-center justify-center text-[10px] text-slate-500">—</div>
                   <?php endif; ?>
