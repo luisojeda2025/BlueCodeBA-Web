@@ -21,8 +21,8 @@ $e = [SecurityService::class, 'e'];
   <header class="glass-nav sticky top-0 z-40 px-4 sm:px-8 h-16 flex items-center justify-between">
     <div class="flex items-center gap-3">
       <img src="/assets/img/logo.png" alt="Blue Code BA" class="h-8">
-      <span class="hidden sm:inline-block px-2.5 py-0.5 rounded-md text-[11px] font-mono bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">
-        SUPER ADMIN · <?= $e($user['role_label']) ?>
+      <span class="hidden sm:inline-block px-3 py-1 rounded-md text-xs font-mono bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">
+        <?= $e($user['full_name']) ?>
       </span>
     </div>
     <div class="flex items-center gap-3">
