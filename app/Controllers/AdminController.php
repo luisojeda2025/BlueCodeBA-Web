@@ -93,10 +93,11 @@ class AdminController
             'page_views' => (int) $pdo->query("SELECT COUNT(*) FROM analytics_events WHERE event_type = 'page_view'")->fetchColumn(),
             'total_clicks' => (int) $pdo->query("SELECT COUNT(*) FROM analytics_events WHERE event_type = 'click'")->fetchColumn(),
             'cart_adds' => (int) $pdo->query("SELECT COUNT(*) FROM analytics_events WHERE event_type = 'add_to_cart'")->fetchColumn(),
-            'orders_count' => (int) $pdo->query("SELECT COUNT(*) FROM orders")->fetchColumn(),
-            'gross_revenue' => (float) ($pdo->query("SELECT COALESCE(SUM(gross_amount), 0) FROM orders")->fetchColumn()),
-            'gateway_fees' => (float) ($pdo->query("SELECT COALESCE(SUM(gateway_fee), 0) FROM orders")->fetchColumn()),
-            'net_revenue' => (float) ($pdo->query("SELECT COALESCE(SUM(net_amount), 0) FROM orders")->fetchColumn()),
+            'orders_count' => (int) $pdo->query("SELECT COUNT(*) FROM orders WHERE status != 'rejected'")->fetchColumn(),
+            'orders_rejected' => (int) $pdo->query("SELECT COUNT(*) FROM orders WHERE status = 'rejected'")->fetchColumn(),
+            'gross_revenue' => (float) ($pdo->query("SELECT COALESCE(SUM(gross_amount), 0) FROM orders WHERE status != 'rejected'")->fetchColumn()),
+            'gateway_fees' => (float) ($pdo->query("SELECT COALESCE(SUM(gateway_fee), 0) FROM orders WHERE status != 'rejected'")->fetchColumn()),
+            'net_revenue' => (float) ($pdo->query("SELECT COALESCE(SUM(net_amount), 0) FROM orders WHERE status != 'rejected'")->fetchColumn()),
             'demos_total' => (int) $pdo->query("SELECT COUNT(*) FROM demo_licenses")->fetchColumn(),
             'demos_downloads' => (int) ($pdo->query("SELECT COALESCE(SUM(download_count), 0) FROM demo_licenses")->fetchColumn()),
             'custom_requests' => (int) $pdo->query("SELECT COUNT(*) FROM custom_requests")->fetchColumn(),
@@ -105,7 +106,7 @@ class AdminController
         ];
 
         $topClicks = $pdo->query("SELECT element_id, element_label, COUNT(*) AS hits FROM analytics_events WHERE event_type = 'click' GROUP BY element_id, element_label ORDER BY hits DESC LIMIT 8")->fetchAll();
-        $gatewayStats = $pdo->query("SELECT payment_gateway, COUNT(*) AS qty, COALESCE(SUM(gross_amount),0) AS gross, COALESCE(SUM(gateway_fee),0) AS fees, COALESCE(SUM(net_amount),0) AS net FROM orders GROUP BY payment_gateway")->fetchAll();
+        $gatewayStats = $pdo->query("SELECT payment_gateway, COUNT(*) AS qty, COALESCE(SUM(gross_amount),0) AS gross, COALESCE(SUM(gateway_fee),0) AS fees, COALESCE(SUM(net_amount),0) AS net FROM orders WHERE status != 'rejected' GROUP BY payment_gateway")->fetchAll();
 
         $products = $pdo->query('SELECT * FROM products ORDER BY id DESC')->fetchAll();
         $orders = $pdo->query('SELECT * FROM orders ORDER BY id DESC LIMIT 50')->fetchAll();
@@ -212,11 +213,11 @@ class AdminController
 
     public function saveClient(): void
     {
-        AuthMiddleware::requirePermission('clients', 'create');
+        $id = (int) ($_POST['id'] ?? 0);
+        AuthMiddleware::requirePermission('clients', $id > 0 ? 'edit' : 'create');
         if (!SecurityService::verifyCsrf($_POST['_csrf'] ?? null)) exit('CSRF inválido');
         $pdo = Database::getInstance();
-        $stmt = $pdo->prepare('INSERT INTO clients (name, sector, location, project_name, description, website_url, badge_text, sort_order, is_active) VALUES (?,?,?,?,?,?,?,?,1)');
-        $stmt->execute([
+        $data = [
             trim((string) $_POST['name']),
             trim((string) $_POST['sector']),
             trim((string) $_POST['location']),
@@ -225,7 +226,24 @@ class AdminController
             trim((string) $_POST['website_url']) ?: null,
             trim((string) $_POST['badge_text']),
             (int) ($_POST['sort_order'] ?? 10),
-        ]);
+        ];
+        if ($id > 0) {
+            $stmt = $pdo->prepare('UPDATE clients SET name=?, sector=?, location=?, project_name=?, description=?, website_url=?, badge_text=?, sort_order=? WHERE id=?');
+            $stmt->execute(array_merge($data, [$id]));
+        } else {
+            $stmt = $pdo->prepare('INSERT INTO clients (name, sector, location, project_name, description, website_url, badge_text, sort_order, is_active) VALUES (?,?,?,?,?,?,?,?,1)');
+            $stmt->execute($data);
+        }
+        header('Location: /admin#tab-clients');
+        exit;
+    }
+
+    public function deleteClient(): void
+    {
+        AuthMiddleware::requirePermission('clients', 'delete');
+        if (!SecurityService::verifyCsrf($_POST['_csrf'] ?? null)) exit('CSRF inválido');
+        $id = (int) ($_POST['id'] ?? 0);
+        Database::getInstance()->prepare('DELETE FROM clients WHERE id = ?')->execute([$id]);
         header('Location: /admin#tab-clients');
         exit;
     }

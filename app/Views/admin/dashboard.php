@@ -210,10 +210,11 @@ $e = [SecurityService::class, 'e'];
       <!-- TAB: ORDERS & GATEWAYS -->
       <section x-show="tab === 'orders'" class="glass-card rounded-2xl p-6 space-y-5">
         <h2 class="text-lg font-bold text-white">Ventas, Detalle de Compras y Pasarelas</h2>
-        <div class="grid sm:grid-cols-3 gap-4 text-xs">
+        <div class="grid sm:grid-cols-4 gap-4 text-xs">
           <div class="p-3 rounded-xl bg-slate-900/70">Bruto: <strong class="text-white">$<?= number_format($metrics['gross_revenue'], 2, ',', '.') ?></strong></div>
           <div class="p-3 rounded-xl bg-slate-900/70">Comisiones Pasarela: <strong class="text-amber-400">$<?= number_format($metrics['gateway_fees'], 2, ',', '.') ?></strong></div>
           <div class="p-3 rounded-xl bg-slate-900/70">Neto Real: <strong class="text-emerald-400">$<?= number_format($metrics['net_revenue'], 2, ',', '.') ?></strong></div>
+          <div class="p-3 rounded-xl bg-slate-900/70">Rechazadas (excluidas): <strong class="text-rose-400"><?= (int) ($metrics['orders_rejected'] ?? 0) ?></strong></div>
         </div>
         <div class="space-y-4">
           <?php if (empty($orders)): ?>
@@ -349,19 +350,135 @@ $e = [SecurityService::class, 'e'];
       </section>
 
       <!-- TAB: CLIENTS -->
-      <section x-show="tab === 'clients'" class="glass-card rounded-2xl p-6 space-y-4">
-        <h2 class="text-lg font-bold text-white">Nuestros Clientes (CRUD)</h2>
-        <form method="POST" action="/admin/clients/save" class="grid sm:grid-cols-3 gap-3 text-xs">
-          <input type="hidden" name="_csrf" value="<?= $e($csrf) ?>">
-          <input name="name" placeholder="Nombre Institución / Empresa" required class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white">
-          <input name="sector" placeholder="Rubro / Sector" required class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white">
-          <input name="location" placeholder="Ubicación" class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white">
-          <input name="project_name" placeholder="Proyecto / Software" required class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white">
-          <input name="website_url" placeholder="URL (opcional)" class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white">
-          <input name="badge_text" placeholder="Etiqueta" class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white">
-          <textarea name="description" placeholder="Descripción del caso de éxito" required class="sm:col-span-3 px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white"></textarea>
-          <button class="sm:col-span-3 py-2 rounded-xl bg-cyan-600 text-white font-semibold">Agregar Cliente</button>
-        </form>
+      <section x-show="tab === 'clients'" class="space-y-6"
+               x-data="{
+                 clientQuery: '',
+                 selectedClient: null,
+                 clientForm: { id: 0, name: '', sector: '', location: '', project_name: '', website_url: '', badge_text: '', sort_order: 10, description: '' },
+                 resetClient() { this.clientForm = { id: 0, name: '', sector: '', location: '', project_name: '', website_url: '', badge_text: '', sort_order: 10, description: '' }; },
+                 matchesClient(txt) {
+                   const q = this.clientQuery.trim().toLowerCase();
+                   return !q || txt.toLowerCase().includes(q);
+                 }
+               }">
+        <div id="client-form-box" class="glass-card rounded-2xl p-6 space-y-4">
+          <div class="flex items-center justify-between">
+            <h2 class="text-lg font-bold text-white" x-text="clientForm.id > 0 ? 'Editando Cliente: ' + clientForm.name : 'Nuestros Clientes (Alta / Edición)'"></h2>
+            <button type="button" x-show="clientForm.id > 0" @click="resetClient()" class="px-3 py-1 rounded-lg text-xs bg-slate-800 text-slate-300 hover:text-white border border-slate-700">
+              Cancelar Edición
+            </button>
+          </div>
+          <form method="POST" action="/admin/clients/save" class="grid sm:grid-cols-3 gap-3 text-xs">
+            <input type="hidden" name="_csrf" value="<?= $e($csrf) ?>">
+            <input type="hidden" name="id" x-model="clientForm.id">
+            <input name="name" x-model="clientForm.name" placeholder="Nombre Institución / Empresa" required class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white">
+            <input name="sector" x-model="clientForm.sector" placeholder="Rubro / Sector" required class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white">
+            <input name="location" x-model="clientForm.location" placeholder="Ubicación" class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white">
+            <input name="project_name" x-model="clientForm.project_name" placeholder="Proyecto / Software" required class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white">
+            <input name="website_url" x-model="clientForm.website_url" placeholder="URL (opcional)" class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white">
+            <input name="badge_text" x-model="clientForm.badge_text" placeholder="Etiqueta" class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white">
+            <textarea name="description" x-model="clientForm.description" placeholder="Descripción del caso de éxito" required class="sm:col-span-3 px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white"></textarea>
+            <button type="submit" class="sm:col-span-3 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-semibold transition" x-text="clientForm.id > 0 ? 'Actualizar Cliente' : 'Agregar Cliente'"></button>
+          </form>
+        </div>
+
+        <div class="glass-card rounded-2xl p-6 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 class="text-base font-bold text-white">Directorio y Búsqueda de Clientes</h3>
+              <p class="text-xs text-slate-400">Total registrados: <strong class="text-cyan-400"><?= count($clients) ?></strong></p>
+            </div>
+            <div class="flex items-center gap-2 w-full sm:w-80">
+              <input type="search" x-model="clientQuery" placeholder="Buscar por nombre, rubro, proyecto o ciudad..." class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:border-cyan-400 outline-none">
+              <button type="button" x-show="clientQuery" @click="clientQuery = ''" class="px-2.5 py-2 rounded-xl bg-slate-800 text-slate-300 hover:text-white text-xs">✕</button>
+            </div>
+          </div>
+
+          <template x-if="selectedClient">
+            <div class="p-4 rounded-xl bg-slate-950/80 border border-cyan-500/40 space-y-2 text-xs">
+              <div class="flex items-start justify-between gap-3">
+                <div>
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-cyan-500/20 text-cyan-300 border border-cyan-500/30" x-text="selectedClient.badge_text || selectedClient.sector"></span>
+                  <h4 class="text-sm font-bold text-white mt-1.5" x-text="selectedClient.name"></h4>
+                  <p class="text-slate-400" x-text="selectedClient.sector + (selectedClient.location ? ' · ' + selectedClient.location : '')"></p>
+                </div>
+                <button type="button" @click="selectedClient = null" class="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 hover:text-white">Cerrar</button>
+              </div>
+              <div class="grid sm:grid-cols-2 gap-2 pt-2 border-t border-slate-800">
+                <div><span class="text-slate-400">Proyecto / Software:</span> <strong class="text-white" x-text="selectedClient.project_name"></strong></div>
+                <div>
+                  <span class="text-slate-400">Sitio Web:</span>
+                  <template x-if="selectedClient.website_url">
+                    <a :href="selectedClient.website_url" target="_blank" class="text-cyan-400 hover:underline break-all" x-text="selectedClient.website_url"></a>
+                  </template>
+                  <template x-if="!selectedClient.website_url">
+                    <span class="text-slate-500">No informado</span>
+                  </template>
+                </div>
+              </div>
+              <p class="text-slate-300 leading-relaxed pt-1" x-text="selectedClient.description"></p>
+            </div>
+          </template>
+
+          <?php if (empty($clients)): ?>
+            <p class="text-xs text-slate-400">Aún no hay clientes cargados.</p>
+          <?php else: ?>
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs text-left">
+              <thead class="text-slate-400 border-b border-slate-800">
+                <tr>
+                  <th class="py-2">Cliente / Institución</th>
+                  <th>Sector</th>
+                  <th>Ubicación</th>
+                  <th>Proyecto</th>
+                  <th>Acciones</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-800/70">
+                <?php foreach ($clients as $c):
+                  $cJson = htmlspecialchars(json_encode([
+                      'id' => (int) $c['id'],
+                      'name' => $c['name'],
+                      'sector' => $c['sector'],
+                      'location' => (string) ($c['location'] ?? ''),
+                      'project_name' => $c['project_name'],
+                      'website_url' => (string) ($c['website_url'] ?? ''),
+                      'badge_text' => (string) ($c['badge_text'] ?? ''),
+                      'sort_order' => (int) ($c['sort_order'] ?? 10),
+                      'description' => $c['description'],
+                  ], JSON_UNESCAPED_UNICODE), ENT_QUOTES, 'UTF-8');
+                  $searchBlob = htmlspecialchars(
+                      $c['name'] . ' ' . $c['sector'] . ' ' . ($c['location'] ?? '') . ' ' . $c['project_name'] . ' ' . ($c['badge_text'] ?? '') . ' ' . $c['description'],
+                      ENT_QUOTES,
+                      'UTF-8'
+                  );
+                ?>
+                <tr x-show="matchesClient('<?= $searchBlob ?>')">
+                  <td class="py-2.5 font-semibold text-white">
+                    <?= $e($c['name']) ?>
+                    <?php if (!empty($c['badge_text'])): ?>
+                      <span class="ml-1.5 px-2 py-0.5 rounded-full text-[10px] bg-cyan-500/15 text-cyan-300 border border-cyan-500/30"><?= $e($c['badge_text']) ?></span>
+                    <?php endif; ?>
+                  </td>
+                  <td class="text-slate-300"><?= $e($c['sector']) ?></td>
+                  <td class="text-slate-400"><?= $e($c['location'] ?: '—') ?></td>
+                  <td class="text-cyan-300"><?= $e($c['project_name']) ?></td>
+                  <td class="space-x-3 whitespace-nowrap">
+                    <button type="button" @click='selectedClient = <?= $cJson ?>' class="text-emerald-400 hover:underline font-semibold">Ver</button>
+                    <button type="button" @click='clientForm = <?= $cJson ?>; document.getElementById("client-form-box").scrollIntoView({behavior:"smooth"})' class="text-cyan-400 hover:underline font-semibold">Editar</button>
+                    <form method="POST" action="/admin/clients/delete" class="inline" onsubmit="return confirm('¿Eliminar este cliente?');">
+                      <input type="hidden" name="_csrf" value="<?= $e($csrf) ?>">
+                      <input type="hidden" name="id" value="<?= (int) $c['id'] ?>">
+                      <button class="text-rose-400 hover:underline">Eliminar</button>
+                    </form>
+                  </td>
+                </tr>
+                <?php endforeach; ?>
+              </tbody>
+            </table>
+          </div>
+          <?php endif; ?>
+        </div>
       </section>
 
       <!-- TAB: ABOUT CRUD -->

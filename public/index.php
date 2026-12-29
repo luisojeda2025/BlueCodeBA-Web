@@ -91,6 +91,8 @@ if ($uri === '/' || $uri === '/productos' || $uri === '/nosotros' || $uri === '/
     (new AdminController())->saveAbout();
 } elseif ($uri === '/admin/clients/save' && $method === 'POST') {
     (new AdminController())->saveClient();
+} elseif ($uri === '/admin/clients/delete' && $method === 'POST') {
+    (new AdminController())->deleteClient();
 } elseif ($uri === '/admin/users/save' && $method === 'POST') {
     (new AdminController())->saveUserAndPermissions();
 } elseif ($uri === '/admin/seo/save' && $method === 'POST') {
