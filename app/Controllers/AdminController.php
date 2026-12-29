@@ -291,12 +291,20 @@ class AdminController
         $status = (string) ($_POST['status'] ?? 'en_analisis');
         $reply = trim((string) ($_POST['reply_message'] ?? ''));
 
-        $stmt = $pdo->prepare('SELECT ticket_code FROM custom_requests WHERE id = ?');
+        $stmt = $pdo->prepare('SELECT ticket_code, status FROM custom_requests WHERE id = ?');
         $stmt->execute([$reqId]);
-        $ticket = $stmt->fetchColumn();
+        $row = $stmt->fetch();
 
-        if ($ticket) {
-            $pdo->prepare('UPDATE custom_requests SET status = ? WHERE id = ?')->execute([$status, $reqId]);
+        if ($row) {
+            $ticket = $row['ticket_code'];
+            if ($reply !== '' && $status === 'nuevo') {
+                $status = 'respondido';
+            }
+            $pdo->prepare('UPDATE custom_requests SET status = ?, updated_at = ? WHERE id = ?')
+                ->execute([$status, date('Y-m-d H:i:s'), $reqId]);
+            $pdo->prepare("UPDATE notifications SET is_read = 1 WHERE target_role = 'admin' AND body LIKE ?")
+                ->execute(['%' . $ticket . '%']);
+
             if ($reply !== '') {
                 $pdo->prepare("INSERT INTO custom_request_messages (request_id, sender_type, sender_name, message) VALUES (?, 'admin', ?, ?)")
                     ->execute([$reqId, $admin['full_name'], $reply]);

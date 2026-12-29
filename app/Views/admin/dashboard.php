@@ -210,24 +210,47 @@ $e = [SecurityService::class, 'e'];
 
       <!-- TAB: CUSTOM REQUESTS -->
       <section x-show="tab === 'requests'" class="glass-card rounded-2xl p-6 space-y-4">
-        <h2 class="text-lg font-bold text-white">Pedidos de Desarrollos Personalizados</h2>
-        <?php foreach ($customRequests as $cr): ?>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-lg font-bold text-white">Pedidos de Desarrollos Personalizados</h2>
+          <span class="text-xs text-slate-400">Sin leer (Nuevos): <strong class="text-amber-400"><?= (int) $metrics['new_custom_requests'] ?></strong></span>
+        </div>
+        <?php
+        $statusMap = [
+            'nuevo'         => ['label' => 'Nuevo (Sin leer)', 'badge' => 'bg-amber-500/20 text-amber-300 border-amber-400/50', 'bg' => '#78350F'],
+            'respondido'    => ['label' => 'Respondido',       'badge' => 'bg-cyan-500/20 text-cyan-300 border-cyan-400/50',     'bg' => '#164E63'],
+            'comunicarse'   => ['label' => 'Comunicarse',      'badge' => 'bg-rose-500/20 text-rose-300 border-rose-400/50',     'bg' => '#881337'],
+            'en_analisis'   => ['label' => 'En Análisis',      'badge' => 'bg-indigo-500/20 text-indigo-300 border-indigo-400/50','bg' => '#312E81'],
+            'presupuestado' => ['label' => 'Presupuestado',    'badge' => 'bg-orange-500/20 text-orange-300 border-orange-400/50','bg' => '#7C2D12'],
+            'aprobado'      => ['label' => 'Aprobado',         'badge' => 'bg-emerald-500/20 text-emerald-300 border-emerald-400/50','bg' => '#064E3B'],
+            'en_desarrollo' => ['label' => 'En Desarrollo',    'badge' => 'bg-blue-500/20 text-blue-300 border-blue-400/50',     'bg' => '#1E3A8A'],
+            'entregado'     => ['label' => 'Entregado',        'badge' => 'bg-teal-500/20 text-teal-300 border-teal-400/50',     'bg' => '#134E4A'],
+        ];
+        foreach ($customRequests as $cr):
+            $stMeta = $statusMap[$cr['status']] ?? $statusMap['nuevo'];
+        ?>
         <form method="POST" action="/admin/requests/reply" class="p-4 rounded-xl bg-slate-900/70 border border-slate-800 space-y-2 text-xs">
           <input type="hidden" name="_csrf" value="<?= $e($csrf) ?>">
           <input type="hidden" name="request_id" value="<?= (int) $cr['id'] ?>">
-          <div class="flex flex-wrap justify-between gap-2">
-            <strong class="text-cyan-300 font-mono"><?= $e($cr['ticket_code']) ?> — <?= $e($cr['client_name']) ?> (<?= $e($cr['organization']) ?>)</strong>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+              <strong class="text-cyan-300 font-mono"><?= $e($cr['ticket_code']) ?> — <?= $e($cr['client_name']) ?> (<?= $e($cr['organization']) ?>)</strong>
+              <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold border <?= $stMeta['badge'] ?>">
+                <?= $e($stMeta['label']) ?>
+              </span>
+            </div>
             <span class="text-slate-400"><?= $e($cr['project_type']) ?> · <?= $e($cr['budget_range']) ?></span>
           </div>
           <p class="text-slate-300"><?= $e($cr['description']) ?></p>
           <div class="flex flex-wrap gap-2 pt-2">
-            <select name="status" class="px-2.5 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-white">
-              <?php foreach (['nuevo','en_analisis','presupuestado','aprobado','en_desarrollo','entregado'] as $st): ?>
-                <option value="<?= $st ?>" <?= $cr['status'] === $st ? 'selected' : '' ?>><?= $st ?></option>
+            <select name="status" class="px-3 py-1.5 rounded-lg font-semibold border <?= $stMeta['badge'] ?> outline-none">
+              <?php foreach ($statusMap as $stKey => $stInfo): ?>
+                <option value="<?= $stKey ?>" style="background-color: <?= $stInfo['bg'] ?>; color: #FFFFFF;" <?= $cr['status'] === $stKey ? 'selected' : '' ?>>
+                  <?= $e($stInfo['label']) ?>
+                </option>
               <?php endforeach; ?>
             </select>
             <input name="reply_message" placeholder="Enviar mensaje al cliente (dispara alerta sonora)..." class="flex-1 min-w-[200px] px-3 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-white">
-            <button class="px-4 py-1.5 rounded-lg bg-cyan-600 text-white font-semibold">Actualizar / Notificar</button>
+            <button class="px-4 py-1.5 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white font-semibold transition">Actualizar / Notificar</button>
           </div>
         </form>
         <?php endforeach; ?>
