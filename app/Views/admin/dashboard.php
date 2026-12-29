@@ -110,42 +110,69 @@ $e = [SecurityService::class, 'e'];
       </section>
 
       <!-- TAB: PRODUCTS CRUD -->
-      <section x-show="tab === 'products'" class="space-y-6">
-        <div class="glass-card rounded-2xl p-6">
-          <h2 class="text-lg font-bold text-white mb-4">Agregar / Editar Producto (CRUD Autoajustable)</h2>
+      <section x-show="tab === 'products'" class="space-y-6"
+               x-data="{ prodForm: { id: 0, sku: '', name: '', category: 'Escritorio (.EXE)', price_ars: '', price_usd: '', demo_type: 'exe', demo_target: '', version: '1.0.0', short_description: '', tech_stack: '', demo_days: 15 }, resetProd() { this.prodForm = { id: 0, sku: '', name: '', category: 'Escritorio (.EXE)', price_ars: '', price_usd: '', demo_type: 'exe', demo_target: '', version: '1.0.0', short_description: '', tech_stack: '', demo_days: 15 }; } }">
+        <div id="product-form-box" class="glass-card rounded-2xl p-6">
+          <div class="flex items-center justify-between mb-4">
+            <h2 class="text-lg font-bold text-white" x-text="prodForm.id > 0 ? 'Editando Producto: ' + prodForm.sku : 'Agregar Nuevo Producto (CRUD Autoajustable)'"></h2>
+            <button type="button" x-show="prodForm.id > 0" @click="resetProd()" class="px-3 py-1 rounded-lg text-xs bg-slate-800 text-slate-300 hover:text-white border border-slate-700">
+              Cancelar Edición
+            </button>
+          </div>
           <form method="POST" action="/admin/products/save" class="grid sm:grid-cols-3 gap-3 text-xs">
             <input type="hidden" name="_csrf" value="<?= $e($csrf) ?>">
-            <input name="sku" placeholder="SKU (ej: BC-NEW-11)" required class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white">
-            <input name="name" placeholder="Nombre del Producto" required class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white">
-            <input name="category" placeholder="Categoría" value="Escritorio (.EXE)" class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white">
-            <input name="price_ars" type="number" step="0.01" placeholder="Precio ARS" required class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white">
-            <input name="price_usd" type="number" step="0.01" placeholder="Precio USD" required class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white">
-            <select name="demo_type" class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white">
+            <input type="hidden" name="id" x-model="prodForm.id">
+            <input name="sku" x-model="prodForm.sku" placeholder="SKU (ej: BC-NEW-11)" required class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white">
+            <input name="name" x-model="prodForm.name" placeholder="Nombre del Producto" required class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white">
+            <input name="category" x-model="prodForm.category" placeholder="Categoría" class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white">
+            <input name="price_ars" x-model="prodForm.price_ars" type="number" step="0.01" placeholder="Precio ARS" required class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white">
+            <input name="price_usd" x-model="prodForm.price_usd" type="number" step="0.01" placeholder="Precio USD" required class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white">
+            <select name="demo_type" x-model="prodForm.demo_type" class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white">
               <option value="exe">Archivo .EXE</option>
               <option value="zip">Archivo .ZIP</option>
               <option value="web">Acceso Web</option>
               <option value="none">Sin Demo</option>
             </select>
-            <input name="demo_target" placeholder="Archivo en storage/demos o URL Web" class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white sm:col-span-2">
-            <input name="version" value="1.0.0" placeholder="Versión" class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white">
-            <input name="short_description" placeholder="Descripción corta" required class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white sm:col-span-3">
-            <button type="submit" class="sm:col-span-3 py-2.5 rounded-xl font-semibold text-white bg-gradient-to-r from-[#0A3B75] to-[#0099CC]">Guardar Producto</button>
+            <input name="demo_target" x-model="prodForm.demo_target" placeholder="Archivo en storage/demos o URL Web" class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white sm:col-span-2">
+            <input name="version" x-model="prodForm.version" placeholder="Versión" class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white">
+            <input name="tech_stack" x-model="prodForm.tech_stack" placeholder="Stack Tecnológico (opcional)" class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white sm:col-span-2">
+            <input name="demo_days" x-model="prodForm.demo_days" type="number" min="1" placeholder="Días Trial" class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white">
+            <input name="short_description" x-model="prodForm.short_description" placeholder="Descripción corta" required class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white sm:col-span-3">
+            <button type="submit" class="sm:col-span-3 py-2.5 rounded-xl font-semibold text-white bg-gradient-to-r from-[#0A3B75] to-[#0099CC]" x-text="prodForm.id > 0 ? 'Actualizar Producto' : 'Guardar Producto'"></button>
           </form>
         </div>
 
         <div class="glass-card rounded-2xl p-6 overflow-x-auto">
           <table class="w-full text-xs text-left">
             <thead class="text-slate-400 border-b border-slate-800">
-              <tr><th class="py-2">SKU</th><th>Producto</th><th>Demo</th><th>Precio ARS</th><th>Acción</th></tr>
+              <tr><th class="py-2">SKU</th><th>Producto</th><th>Demo</th><th>Precio ARS</th><th>Acciones</th></tr>
             </thead>
             <tbody class="divide-y divide-slate-800/70">
-              <?php foreach ($products as $p): ?>
+              <?php foreach ($products as $p):
+                $prodJson = htmlspecialchars(json_encode([
+                    'id' => (int) $p['id'],
+                    'sku' => $p['sku'],
+                    'name' => $p['name'],
+                    'category' => $p['category'],
+                    'price_ars' => (float) $p['price_ars'],
+                    'price_usd' => (float) $p['price_usd'],
+                    'demo_type' => $p['demo_type'],
+                    'demo_target' => (string) ($p['demo_target'] ?? ''),
+                    'version' => $p['version'],
+                    'tech_stack' => (string) ($p['tech_stack'] ?? ''),
+                    'demo_days' => (int) $p['demo_days'],
+                    'short_description' => $p['short_description'],
+                ], JSON_UNESCAPED_UNICODE), ENT_QUOTES, 'UTF-8');
+              ?>
               <tr>
                 <td class="py-2.5 font-mono text-cyan-400"><?= $e($p['sku']) ?></td>
                 <td class="font-semibold text-white"><?= $e($p['name']) ?></td>
                 <td><?= $e($p['demo_type']) ?> (<?= (int) $p['demo_days'] ?>d)</td>
                 <td>$<?= number_format((float) $p['price_ars'], 0, ',', '.') ?></td>
-                <td>
+                <td class="space-x-3 whitespace-nowrap">
+                  <button type="button" @click='prodForm = <?= $prodJson ?>; document.getElementById("product-form-box").scrollIntoView({behavior:"smooth"})' class="text-cyan-400 hover:underline font-semibold">
+                    Editar
+                  </button>
                   <form method="POST" action="/admin/products/delete" class="inline">
                     <input type="hidden" name="_csrf" value="<?= $e($csrf) ?>">
                     <input type="hidden" name="id" value="<?= (int) $p['id'] ?>">

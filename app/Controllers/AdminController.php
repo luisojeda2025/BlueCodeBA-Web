@@ -130,12 +130,12 @@ class AdminController
 
     public function saveProduct(): void
     {
-        $user = AuthMiddleware::requirePermission('products', 'create');
+        $id = (int) ($_POST['id'] ?? 0);
+        $user = AuthMiddleware::requirePermission('products', $id > 0 ? 'edit' : 'create');
         if (!SecurityService::verifyCsrf($_POST['_csrf'] ?? null)) {
             exit('CSRF inválido');
         }
         $pdo = Database::getInstance();
-        $id = (int) ($_POST['id'] ?? 0);
         $name = trim((string) ($_POST['name'] ?? ''));
         $sku = trim((string) ($_POST['sku'] ?? 'BC-' . strtoupper(bin2hex(random_bytes(3)))));
         $slug = strtolower(trim(preg_replace('/[^A-Za-z0-9-]+/', '-', $name), '-'));
@@ -151,7 +151,6 @@ class AdminController
         $demoDays = max(1, (int) ($_POST['demo_days'] ?? 15));
 
         if ($id > 0) {
-            AuthMiddleware::requirePermission('products', 'edit');
             $stmt = $pdo->prepare('UPDATE products SET sku=?, name=?, slug=?, category=?, short_description=?, description=?, tech_stack=?, version=?, price_ars=?, price_usd=?, demo_type=?, demo_target=?, demo_days=? WHERE id=?');
             $stmt->execute([$sku, $name, $slug, $cat, $short, $desc, $stack, $ver, $ars, $usd, $demoType, $demoTarget, $demoDays, $id]);
         } else {
