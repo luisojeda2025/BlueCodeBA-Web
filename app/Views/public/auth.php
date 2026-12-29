@@ -54,26 +54,44 @@ $tab = ($activeTab === 'register') ? 'register' : 'login';
     </form>
 
     <!-- Form Registro Cliente -->
-    <form x-show="tab==='register'" method="POST" action="/registro" class="space-y-3.5" style="display:none;">
+    <form x-show="tab==='register'" method="POST" action="/registro" class="space-y-3" style="display:none;">
       <input type="hidden" name="_csrf" value="<?= $e($csrf) ?>">
-      <div>
-        <label class="block text-xs text-slate-300 mb-1">Nombre y Apellido *</label>
-        <input type="text" name="full_name" required placeholder="Ej: Juan Pérez" class="w-full px-4 py-2.5 rounded-xl bg-slate-900/90 border border-slate-700 text-white text-sm focus:border-cyan-400 outline-none">
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs text-slate-300 mb-1">Nombre *</label>
+          <input type="text" name="first_name" required placeholder="Ej: Juan" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900/90 border border-slate-700 text-white text-sm focus:border-cyan-400 outline-none">
+        </div>
+        <div>
+          <label class="block text-xs text-slate-300 mb-1">Apellido *</label>
+          <input type="text" name="last_name" required placeholder="Ej: Pérez" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900/90 border border-slate-700 text-white text-sm focus:border-cyan-400 outline-none">
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs text-slate-300 mb-1">Teléfono *</label>
+          <input type="text" name="phone" required placeholder="+54 9 11..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900/90 border border-slate-700 text-white text-sm focus:border-cyan-400 outline-none">
+        </div>
+        <div>
+          <label class="block text-xs text-slate-300 mb-1">Empresa / Ciudad</label>
+          <input type="text" name="organization" placeholder="Opcional" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900/90 border border-slate-700 text-white text-sm focus:border-cyan-400 outline-none">
+        </div>
       </div>
       <div>
         <label class="block text-xs text-slate-300 mb-1">Email *</label>
         <input type="email" name="email" required placeholder="tu@email.com" class="w-full px-4 py-2.5 rounded-xl bg-slate-900/90 border border-slate-700 text-white text-sm focus:border-cyan-400 outline-none">
       </div>
-      <div>
-        <label class="block text-xs text-slate-300 mb-1">Contraseña (mínimo 8 caracteres) *</label>
-        <input type="password" name="password" minlength="8" required placeholder="••••••••" class="w-full px-4 py-2.5 rounded-xl bg-slate-900/90 border border-slate-700 text-white text-sm focus:border-cyan-400 outline-none">
-      </div>
-      <div>
-        <label class="block text-xs text-slate-300 mb-1">Confirmar Contraseña *</label>
-        <input type="password" name="password_confirm" minlength="8" required placeholder="••••••••" class="w-full px-4 py-2.5 rounded-xl bg-slate-900/90 border border-slate-700 text-white text-sm focus:border-cyan-400 outline-none">
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs text-slate-300 mb-1">Contraseña (mín. 8) *</label>
+          <input type="password" name="password" minlength="8" required placeholder="••••••••" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900/90 border border-slate-700 text-white text-sm focus:border-cyan-400 outline-none">
+        </div>
+        <div>
+          <label class="block text-xs text-slate-300 mb-1">Confirmar *</label>
+          <input type="password" name="password_confirm" minlength="8" required placeholder="••••••••" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900/90 border border-slate-700 text-white text-sm focus:border-cyan-400 outline-none">
+        </div>
       </div>
       <button type="submit" class="w-full py-3 rounded-xl font-semibold text-white bg-gradient-to-r from-[#0A3B75] to-[#0099CC] shadow-lg shadow-cyan-500/25">
-        Crear Cuenta e Ingresar
+        Registrarme e Ingresar
       </button>
     </form>
 

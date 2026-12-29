@@ -12,16 +12,14 @@ class AuthController
     public function showAuth(): void
     {
         SecurityService::startSecureSession();
-        if (!empty($_SESSION['user_id'])) {
-            $isClient = (($_SESSION['role_label'] ?? '') === 'Cliente' && empty($_SESSION['is_super_admin']));
-            header('Location: ' . ($isClient ? '/' : '/admin'));
+        if (!empty($_SESSION['client_id'])) {
+            header('Location: /');
             exit;
         }
         $csrf = SecurityService::csrfToken();
         $error = $_SESSION['_auth_error'] ?? null;
-        $success = $_SESSION['_auth_success'] ?? null;
         $activeTab = $_GET['tab'] ?? ($_SESSION['_auth_tab'] ?? 'login');
-        unset($_SESSION['_auth_error'], $_SESSION['_auth_success'], $_SESSION['_auth_tab']);
+        unset($_SESSION['_auth_error'], $_SESSION['_auth_tab']);
         require dirname(__DIR__) . '/Views/public/auth.php';
     }
 
@@ -50,19 +48,30 @@ class AuthController
         }
 
         session_regenerate_id(true);
-        $_SESSION['user_id'] = (int) $user['id'];
-        $_SESSION['user_name'] = $user['full_name'];
-        $_SESSION['user_email'] = $user['email'];
-        $_SESSION['role_label'] = $user['role_label'];
-        $_SESSION['is_super_admin'] = (int) $user['is_super_admin'];
-
         $ip = SecurityService::getClientIp();
         $pdo->prepare('UPDATE users SET last_login_at = ?, last_login_ip = ? WHERE id = ?')
             ->execute([date('Y-m-d H:i:s'), $ip, (int) $user['id']]);
-        WatchDogService::logEvent('info', 'LOGIN_SUCCESS', $ip, (int) $user['id'], '/ingresar', 'Inicio de sesión: ' . $user['role_label']);
 
-        $isClient = ($user['role_label'] === 'Cliente' && (int) $user['is_super_admin'] !== 1);
-        header('Location: ' . ($isClient ? '/#productos' : '/admin'));
+        $isAdmin = ((int) $user['is_super_admin'] === 1 || $user['role_label'] !== 'Cliente');
+        if ($isAdmin) {
+            $_SESSION['user_id'] = (int) $user['id'];
+            $_SESSION['user_name'] = $user['full_name'];
+            $_SESSION['is_super_admin'] = (int) $user['is_super_admin'];
+            WatchDogService::logEvent('info', 'ADMIN_LOGIN_SUCCESS', $ip, (int) $user['id'], '/ingresar', 'Acceso Super Admin / Staff');
+            header('Location: /admin');
+            exit;
+        }
+
+        // Common Client Login -> Public site only
+        $firstName = explode(' ', trim((string) $user['full_name']))[0];
+        $_SESSION['client_id'] = (int) $user['id'];
+        $_SESSION['client_first_name'] = $firstName;
+        $_SESSION['client_name'] = $user['full_name'];
+        $_SESSION['client_email'] = $user['email'];
+        $_SESSION['client_phone'] = $user['phone'] ?? '';
+
+        WatchDogService::logEvent('info', 'CLIENT_LOGIN_SUCCESS', $ip, (int) $user['id'], '/ingresar', 'Acceso cliente web pública');
+        header('Location: /#productos');
         exit;
     }
 
@@ -76,13 +85,16 @@ class AuthController
             exit;
         }
 
-        $name = trim((string) ($_POST['full_name'] ?? ''));
+        $firstName = trim((string) ($_POST['first_name'] ?? ''));
+        $lastName = trim((string) ($_POST['last_name'] ?? ''));
+        $phone = trim((string) ($_POST['phone'] ?? ''));
+        $org = trim((string) ($_POST['organization'] ?? ''));
         $email = filter_var(trim((string) ($_POST['email'] ?? '')), FILTER_VALIDATE_EMAIL);
         $pass = (string) ($_POST['password'] ?? '');
         $passConfirm = (string) ($_POST['password_confirm'] ?? '');
 
-        if ($name === '' || !$email) {
-            $_SESSION['_auth_error'] = 'Ingresá tu nombre completo y un email válido.';
+        if ($firstName === '' || $lastName === '' || $phone === '' || !$email) {
+            $_SESSION['_auth_error'] = 'Completá nombre, apellido, teléfono y un email válido.';
             $_SESSION['_auth_tab'] = 'register';
             header('Location: /ingresar?tab=register');
             exit;
@@ -104,20 +116,21 @@ class AuthController
             exit;
         }
 
+        $fullName = $firstName . ' ' . $lastName;
         $hash = SecurityService::hashPassword($pass);
-        $pdo->prepare('INSERT INTO users (full_name, email, password_hash, role_label, is_super_admin, is_active) VALUES (?,?,?,?,0,1)')
-            ->execute([$name, $email, $hash, 'Cliente']);
+        $pdo->prepare('INSERT INTO users (full_name, email, phone, organization, password_hash, role_label, is_super_admin, is_active) VALUES (?,?,?,?,?,?,0,1)')
+            ->execute([$fullName, $email, $phone, $org ?: null, $hash, 'Cliente']);
         $newId = (int) $pdo->lastInsertId();
 
         session_regenerate_id(true);
-        $_SESSION['user_id'] = $newId;
-        $_SESSION['user_name'] = $name;
-        $_SESSION['user_email'] = $email;
-        $_SESSION['role_label'] = 'Cliente';
-        $_SESSION['is_super_admin'] = 0;
+        $_SESSION['client_id'] = $newId;
+        $_SESSION['client_first_name'] = $firstName;
+        $_SESSION['client_name'] = $fullName;
+        $_SESSION['client_email'] = $email;
+        $_SESSION['client_phone'] = $phone;
 
         WatchDogService::logEvent('info', 'CLIENT_REGISTERED', SecurityService::getClientIp(), $newId, '/registro', "Nuevo cliente registrado: {$email}");
-        WatchDogService::createAdminNotification('Nuevo Usuario Registrado', "{$name} ({$email}) creó una cuenta en Blue Code BA.", 'user');
+        WatchDogService::createAdminNotification('Nuevo Cliente Registrado', "{$fullName} ({$email}) se registró en la web.", 'user');
 
         header('Location: /#productos');
         exit;
@@ -126,7 +139,13 @@ class AuthController
     public function logout(): void
     {
         SecurityService::startSecureSession();
-        session_destroy();
+        unset(
+            $_SESSION['client_id'],
+            $_SESSION['client_first_name'],
+            $_SESSION['client_name'],
+            $_SESSION['client_email'],
+            $_SESSION['client_phone']
+        );
         header('Location: /');
         exit;
     }

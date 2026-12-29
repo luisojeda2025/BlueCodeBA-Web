@@ -110,17 +110,10 @@ function bc_social_svg(string $platform): string {
           <span id="cart-count" class="hidden absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-cyan-400 text-slate-950 text-[11px] font-bold flex items-center justify-center">0</span>
         </button>
 
-        <?php if (!empty($_SESSION['user_id'])): ?>
-          <?php $firstName = explode(' ', (string) ($_SESSION['user_name'] ?? 'Usuario'))[0]; ?>
-          <?php if (!empty($_SESSION['is_super_admin']) || ($_SESSION['role_label'] ?? 'Cliente') !== 'Cliente'): ?>
-            <a href="/admin" class="hidden sm:inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-medium bg-slate-800/80 border border-slate-700 hover:border-cyan-400/50 text-cyan-300 transition" data-track="nav_user_profile">
-              Hola, <?= $e($firstName) ?>
-            </a>
-          <?php else: ?>
-            <span class="hidden sm:inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-medium bg-slate-800/80 border border-slate-700 text-cyan-300">
-              Hola, <?= $e($firstName) ?>
-            </span>
-          <?php endif; ?>
+        <?php if (!empty($_SESSION['client_id'])): ?>
+          <span class="hidden sm:inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-medium bg-slate-800/80 border border-slate-700 text-cyan-300">
+            Hola, <?= $e($_SESSION['client_first_name'] ?? 'Usuario') ?>
+          </span>
           <a href="/salir" class="hidden sm:inline-flex px-3 py-2 rounded-xl text-xs font-medium bg-rose-500/15 border border-rose-500/30 text-rose-300 hover:bg-rose-500/25 transition" data-track="nav_logout">
             Salir
           </a>
@@ -142,8 +135,8 @@ function bc_social_svg(string $platform): string {
       <a href="#clientes" @click="mobileMenu=false" class="block py-2 text-sm text-slate-200">Nuestros Clientes</a>
       <a href="#desarrollos" @click="mobileMenu=false" class="block py-2 text-sm text-slate-200">Desarrollos a Medida</a>
       <a href="#nosotros" @click="mobileMenu=false" class="block py-2 text-sm text-slate-200">Nosotros</a>
-      <?php if (!empty($_SESSION['user_id'])): ?>
-        <span class="block py-2 text-sm text-cyan-300 font-medium">Hola, <?= $e(explode(' ', (string) ($_SESSION['user_name'] ?? 'Usuario'))[0]) ?></span>
+      <?php if (!empty($_SESSION['client_id'])): ?>
+        <span class="block py-2 text-sm text-cyan-300 font-medium">Hola, <?= $e($_SESSION['client_first_name'] ?? 'Usuario') ?></span>
         <a href="/salir" class="block py-2 text-sm text-rose-400 font-semibold">Salir</a>
       <?php else: ?>
         <a href="/ingresar" class="block py-2 text-sm text-cyan-400 font-semibold">Ingresar / Crear Cuenta</a>
@@ -294,15 +287,15 @@ function bc_social_svg(string $platform): string {
           <div class="grid sm:grid-cols-2 gap-4">
             <div>
               <label class="block text-xs text-slate-300 mb-1">Nombre y Apellido *</label>
-              <input name="client_name" value="<?= $e($_SESSION['user_name'] ?? '') ?>" required class="w-full px-4 py-2.5 rounded-xl bg-slate-900/80 border border-slate-700 text-white text-sm focus:border-cyan-400 outline-none">
+              <input name="client_name" value="<?= $e($_SESSION['client_name'] ?? '') ?>" required class="w-full px-4 py-2.5 rounded-xl bg-slate-900/80 border border-slate-700 text-white text-sm focus:border-cyan-400 outline-none">
             </div>
             <div>
               <label class="block text-xs text-slate-300 mb-1">Email *</label>
-              <input name="client_email" type="email" value="<?= $e($_SESSION['user_email'] ?? '') ?>" required class="w-full px-4 py-2.5 rounded-xl bg-slate-900/80 border border-slate-700 text-white text-sm focus:border-cyan-400 outline-none">
+              <input name="client_email" type="email" value="<?= $e($_SESSION['client_email'] ?? '') ?>" required class="w-full px-4 py-2.5 rounded-xl bg-slate-900/80 border border-slate-700 text-white text-sm focus:border-cyan-400 outline-none">
             </div>
             <div>
               <label class="block text-xs text-slate-300 mb-1">Teléfono / WhatsApp</label>
-              <input name="client_phone" class="w-full px-4 py-2.5 rounded-xl bg-slate-900/80 border border-slate-700 text-white text-sm focus:border-cyan-400 outline-none">
+              <input name="client_phone" value="<?= $e($_SESSION['client_phone'] ?? '') ?>" class="w-full px-4 py-2.5 rounded-xl bg-slate-900/80 border border-slate-700 text-white text-sm focus:border-cyan-400 outline-none">
             </div>
             <div>
               <label class="block text-xs text-slate-300 mb-1">Empresa / Institución / Particular</label>
@@ -416,9 +409,9 @@ function bc_social_svg(string $platform): string {
         <span>Total</span>
         <span id="cart-total" class="text-cyan-400">$0 ARS</span>
       </div>
-      <input name="customer_name" value="<?= $e($_SESSION['user_name'] ?? '') ?>" required placeholder="Tu Nombre y Apellido" class="w-full px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white text-xs">
-      <input name="customer_email" type="email" value="<?= $e($_SESSION['user_email'] ?? '') ?>" required placeholder="Tu Email para recibir licencia" class="w-full px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white text-xs">
-      <input name="customer_phone" placeholder="Teléfono / WhatsApp" class="w-full px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white text-xs">
+      <input name="customer_name" value="<?= $e($_SESSION['client_name'] ?? '') ?>" required placeholder="Tu Nombre y Apellido" class="w-full px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white text-xs">
+      <input name="customer_email" type="email" value="<?= $e($_SESSION['client_email'] ?? '') ?>" required placeholder="Tu Email para recibir licencia" class="w-full px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white text-xs">
+      <input name="customer_phone" value="<?= $e($_SESSION['client_phone'] ?? '') ?>" placeholder="Teléfono / WhatsApp" class="w-full px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white text-xs">
       <div>
         <label class="block text-[11px] text-slate-400 mb-1">Pasarela de Pago</label>
         <select name="payment_gateway" class="w-full px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white text-xs">

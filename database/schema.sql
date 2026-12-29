@@ -14,6 +14,8 @@ CREATE TABLE IF NOT EXISTS `users` (
   `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
   `full_name` VARCHAR(120) NOT NULL,
   `email` VARCHAR(160) NOT NULL,
+  `phone` VARCHAR(40) DEFAULT NULL,
+  `organization` VARCHAR(140) DEFAULT NULL,
   `password_hash` VARCHAR(255) NOT NULL,
   `role_label` VARCHAR(60) NOT NULL DEFAULT 'Operador',
   `is_super_admin` TINYINT(1) NOT NULL DEFAULT 0,

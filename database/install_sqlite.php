@@ -17,6 +17,8 @@ CREATE TABLE users (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   full_name TEXT NOT NULL,
   email TEXT NOT NULL UNIQUE,
+  phone TEXT DEFAULT NULL,
+  organization TEXT DEFAULT NULL,
   password_hash TEXT NOT NULL,
   role_label TEXT NOT NULL DEFAULT 'Operador',
   is_super_admin INTEGER NOT NULL DEFAULT 0,
@@ -341,7 +343,7 @@ foreach ($seos as $seo) {
 
 // Seed Settings
 $settings = [
-    ['app_version', 'v1.0.3'],
+    ['app_version', 'v1.0.4'],
     ['copyright_year', '2027'],
     ['company_name', 'BlueCodeBA'],
     ['mp_commission_percent', '4.83'],

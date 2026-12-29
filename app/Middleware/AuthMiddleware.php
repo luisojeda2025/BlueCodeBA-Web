@@ -19,9 +19,9 @@ class AuthMiddleware
         $stmt = $pdo->prepare('SELECT id, full_name, email, role_label, is_super_admin, is_active FROM users WHERE id = ? LIMIT 1');
         $stmt->execute([(int) $_SESSION['user_id']]);
         $user = $stmt->fetch();
-        if (!$user || (int) $user['is_active'] !== 1) {
-            session_destroy();
-            header('Location: /admin/login');
+        if (!$user || (int) $user['is_active'] !== 1 || ($user['role_label'] === 'Cliente' && (int) $user['is_super_admin'] !== 1)) {
+            unset($_SESSION['user_id'], $_SESSION['is_super_admin']);
+            header('Location: /ingresar');
             exit;
         }
         return $user;
