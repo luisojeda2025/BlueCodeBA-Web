@@ -109,6 +109,11 @@ class AdminController
 
         $products = $pdo->query('SELECT * FROM products ORDER BY id DESC')->fetchAll();
         $orders = $pdo->query('SELECT * FROM orders ORDER BY id DESC LIMIT 50')->fetchAll();
+        $orderItemsMap = [];
+        $oiRows = $pdo->query('SELECT * FROM order_items ORDER BY id ASC')->fetchAll();
+        foreach ($oiRows as $oi) {
+            $orderItemsMap[(int) $oi['order_id']][] = $oi;
+        }
         $demos = $pdo->query('SELECT dl.*, p.name AS product_name FROM demo_licenses dl LEFT JOIN products p ON p.id = dl.product_id ORDER BY dl.id DESC LIMIT 50')->fetchAll();
         $customRequests = $pdo->query('SELECT * FROM custom_requests ORDER BY id DESC LIMIT 50')->fetchAll();
         $clients = $pdo->query('SELECT * FROM clients ORDER BY sort_order ASC, id DESC')->fetchAll();
@@ -340,6 +345,31 @@ class AdminController
         $id = (int) ($_POST['id'] ?? 0);
         Database::getInstance()->prepare('DELETE FROM blocked_ips WHERE id = ?')->execute([$id]);
         header('Location: /admin#tab-watchdog');
+        exit;
+    }
+
+    public function updateOrderStatus(): void
+    {
+        $admin = AuthMiddleware::requirePermission('orders', 'edit');
+        if (!SecurityService::verifyCsrf($_POST['_csrf'] ?? null)) exit('CSRF inválido');
+        $orderId = (int) ($_POST['order_id'] ?? 0);
+        $status = (string) ($_POST['status'] ?? '');
+        if (!in_array($status, ['approved', 'rejected', 'pending'], true)) {
+            header('Location: /admin#tab-orders');
+            exit;
+        }
+        $pdo = Database::getInstance();
+        $stmt = $pdo->prepare('SELECT order_code FROM orders WHERE id = ? LIMIT 1');
+        $stmt->execute([$orderId]);
+        $code = $stmt->fetchColumn();
+        if ($code) {
+            $pdo->prepare('UPDATE orders SET status = ?, updated_at = ? WHERE id = ?')
+                ->execute([$status, date('Y-m-d H:i:s'), $orderId]);
+            $pdo->prepare("UPDATE notifications SET is_read = 1 WHERE target_role = 'admin' AND title LIKE ?")
+                ->execute(['%' . $code . '%']);
+            WatchDogService::logEvent('info', 'ORDER_' . strtoupper($status), SecurityService::getClientIp(), (int) $admin['id'], '/admin/orders/status', "Orden {$code} marcada como {$status}");
+        }
+        header('Location: /admin#tab-orders');
         exit;
     }
 }

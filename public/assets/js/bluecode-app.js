@@ -176,9 +176,14 @@
               body: JSON.stringify({ role, ids })
             });
             modalOpen = false;
-            if (role === 'admin' && data.notifications.some((n) => n.category === 'custom_request')) {
-              location.hash = 'tab-requests';
-              location.reload();
+            if (role === 'admin') {
+              if (data.notifications.some((n) => n.category === 'order')) {
+                location.hash = 'tab-orders';
+                location.reload();
+              } else if (data.notifications.some((n) => n.category === 'custom_request')) {
+                location.hash = 'tab-requests';
+                location.reload();
+              }
             }
           });
         } else {
@@ -192,6 +197,36 @@
     checkNow();
     setInterval(checkNow, 8000);
   }
+
+  window.inquireProductWhatsApp = async function (productName, loggedUserName = '') {
+    let userName = (loggedUserName || '').trim();
+    if (!userName && window.Swal) {
+      const res = await Swal.fire({
+        title: `Consultar por ${productName}`,
+        input: 'text',
+        inputLabel: 'Ingresá tu nombre para iniciar la consulta por WhatsApp',
+        inputPlaceholder: 'Tu nombre',
+        customClass: { popup: 'bc-swal' },
+        showCancelButton: true,
+        confirmButtonColor: '#0099CC',
+        confirmButtonText: 'Ir a WhatsApp',
+        cancelButtonText: 'Cancelar',
+        inputValidator: (v) => (!v || !v.trim()) ? 'Ingresá tu nombre para continuar.' : null
+      });
+      if (!res.isConfirmed) return;
+      userName = res.value.trim();
+    }
+    if (!userName) userName = 'Cliente';
+
+    fetch('/api/product/inquire', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ product_name: productName, user_name: userName })
+    }).catch(() => {});
+
+    const text = `Hola, soy ${userName}, necesito información sobre el producto: ${productName}`;
+    window.open(`https://wa.me/5491132009377?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
+  };
 
   window.openClientMessagesModal = async function () {
     const ticket = localStorage.getItem('bcba_last_ticket') || '';

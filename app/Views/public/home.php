@@ -243,14 +243,26 @@ function bc_social_svg(string $platform): string {
         </div>
 
         <div class="mt-6 pt-4 border-t border-slate-800/80 space-y-3">
+          <?php $hasPrice = ((float) $p['price_ars'] > 0); $loggedUserJs = htmlspecialchars(json_encode((string) ($_SESSION['client_name'] ?? ''), JSON_UNESCAPED_UNICODE), ENT_QUOTES, 'UTF-8'); $prodNameJs = htmlspecialchars(json_encode((string) $p['name'], JSON_UNESCAPED_UNICODE), ENT_QUOTES, 'UTF-8'); ?>
           <div class="flex items-baseline justify-between">
-            <span class="text-2xl font-extrabold text-white">$<?= number_format((float) $p['price_ars'], 0, ',', '.') ?> <span class="text-xs font-normal text-slate-400">ARS</span></span>
-            <span class="text-xs text-slate-400">USD $<?= number_format((float) $p['price_usd'], 0, ',', '.') ?></span>
+            <?php if ($hasPrice): ?>
+              <span class="text-2xl font-extrabold text-white">$<?= number_format((float) $p['price_ars'], 0, ',', '.') ?> <span class="text-xs font-normal text-slate-400">ARS</span></span>
+              <span class="text-xs text-slate-400">USD $<?= number_format((float) $p['price_usd'], 0, ',', '.') ?></span>
+            <?php else: ?>
+              <span class="text-xl font-extrabold text-cyan-400">Consultar</span>
+              <span class="text-xs text-slate-400">Cotización Directa</span>
+            <?php endif; ?>
           </div>
           <div class="grid grid-cols-2 gap-2.5">
-            <button onclick='addToCart(<?= $pJson ?>)' class="px-3 py-2.5 rounded-xl text-xs font-semibold text-white bg-gradient-to-r from-[#0A3B75] to-[#0099CC] hover:opacity-95 transition" data-track="buy_<?= $e($p['sku']) ?>">
-              Agregar al Carrito
-            </button>
+            <?php if ($hasPrice): ?>
+              <button onclick='addToCart(<?= $pJson ?>)' class="px-3 py-2.5 rounded-xl text-xs font-semibold text-white bg-gradient-to-r from-[#0A3B75] to-[#0099CC] hover:opacity-95 transition" data-track="buy_<?= $e($p['sku']) ?>">
+                Agregar al Carrito
+              </button>
+            <?php else: ?>
+              <button onclick='inquireProductWhatsApp(<?= $prodNameJs ?>, <?= $loggedUserJs ?>)' class="px-3 py-2.5 rounded-xl text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-500 transition" data-track="inquire_<?= $e($p['sku']) ?>">
+                Consultar
+              </button>
+            <?php endif; ?>
             <?php if ($p['demo_type'] !== 'none'): ?>
             <button onclick='openDemoModal(<?= $pJson ?>)' class="px-3 py-2.5 rounded-xl text-xs font-semibold text-cyan-300 bg-slate-900/80 border border-cyan-500/35 hover:bg-cyan-500/15 transition" data-track="demo_<?= $e($p['sku']) ?>">
               <?= $p['demo_type'] === 'web' ? 'Demo Web 15d' : 'Descargar Demo 15d' ?>
@@ -288,15 +300,26 @@ function bc_social_svg(string $platform): string {
           <h3 class="text-lg font-bold text-white"><?= $e($p['name']) ?></h3>
           <p class="text-xs text-slate-300"><?= $e($p['short_description']) ?></p>
         </div>
+        <?php $hasPrice = ((float) $p['price_ars'] > 0); $loggedUserJs = htmlspecialchars(json_encode((string) ($_SESSION['client_name'] ?? ''), JSON_UNESCAPED_UNICODE), ENT_QUOTES, 'UTF-8'); $prodNameJs = htmlspecialchars(json_encode((string) $p['name'], JSON_UNESCAPED_UNICODE), ENT_QUOTES, 'UTF-8'); ?>
         <div class="w-full md:w-auto flex flex-col sm:flex-row md:flex-col items-start sm:items-center md:items-end gap-3 shrink-0">
           <div class="text-right">
-            <div class="text-xl font-extrabold text-white">$<?= number_format((float) $p['price_ars'], 0, ',', '.') ?> <span class="text-xs font-normal text-slate-400">ARS</span></div>
-            <div class="text-[11px] text-slate-400">USD $<?= number_format((float) $p['price_usd'], 0, ',', '.') ?></div>
+            <?php if ($hasPrice): ?>
+              <div class="text-xl font-extrabold text-white">$<?= number_format((float) $p['price_ars'], 0, ',', '.') ?> <span class="text-xs font-normal text-slate-400">ARS</span></div>
+              <div class="text-[11px] text-slate-400">USD $<?= number_format((float) $p['price_usd'], 0, ',', '.') ?></div>
+            <?php else: ?>
+              <div class="text-lg font-extrabold text-cyan-400">Consultar</div>
+            <?php endif; ?>
           </div>
           <div class="flex gap-2">
-            <button onclick='addToCart(<?= $pJson ?>)' class="px-3.5 py-2 rounded-xl text-xs font-semibold text-white bg-gradient-to-r from-[#0A3B75] to-[#0099CC] hover:opacity-95 transition">
-              Agregar al Carrito
-            </button>
+            <?php if ($hasPrice): ?>
+              <button onclick='addToCart(<?= $pJson ?>)' class="px-3.5 py-2 rounded-xl text-xs font-semibold text-white bg-gradient-to-r from-[#0A3B75] to-[#0099CC] hover:opacity-95 transition">
+                Agregar al Carrito
+              </button>
+            <?php else: ?>
+              <button onclick='inquireProductWhatsApp(<?= $prodNameJs ?>, <?= $loggedUserJs ?>)' class="px-3.5 py-2 rounded-xl text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-500 transition">
+                Consultar
+              </button>
+            <?php endif; ?>
             <?php if ($p['demo_type'] !== 'none'): ?>
             <button onclick='openDemoModal(<?= $pJson ?>)' class="px-3.5 py-2 rounded-xl text-xs font-semibold text-cyan-300 bg-slate-900/80 border border-cyan-500/35 hover:bg-cyan-500/15 transition">
               <?= $p['demo_type'] === 'web' ? 'Demo Web' : 'Demo 15d' ?>

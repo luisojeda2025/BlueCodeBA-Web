@@ -65,6 +65,8 @@ if ($uri === '/' || $uri === '/productos' || $uri === '/nosotros' || $uri === '/
     (new ApiController())->ackNotification();
 } elseif ($uri === '/api/client/messages' && $method === 'GET') {
     (new ApiController())->clientMessages();
+} elseif ($uri === '/api/product/inquire' && $method === 'POST') {
+    (new ApiController())->inquireProduct();
 } elseif ($uri === '/ingresar' && $method === 'GET') {
     (new AuthController())->showAuth();
 } elseif ($uri === '/ingresar' && $method === 'POST') {
@@ -97,6 +99,8 @@ if ($uri === '/' || $uri === '/productos' || $uri === '/nosotros' || $uri === '/
     (new AdminController())->replyCustomRequest();
 } elseif ($uri === '/admin/watchdog/unblock' && $method === 'POST') {
     (new AdminController())->unblockIp();
+} elseif ($uri === '/admin/orders/status' && $method === 'POST') {
+    (new AdminController())->updateOrderStatus();
 } else {
     http_response_code(404);
     echo '404 — Ruta no encontrada en Blue Code BA.';

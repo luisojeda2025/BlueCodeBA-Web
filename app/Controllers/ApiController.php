@@ -325,4 +325,20 @@ class ApiController
         }
         $this->json(['requests' => $reqs]);
     }
+
+    public function inquireProduct(): void
+    {
+        $data = $this->readJsonBody();
+        $productName = trim((string) ($data['product_name'] ?? ''));
+        $userName = trim((string) ($data['user_name'] ?? 'Cliente'));
+        if ($productName === '') {
+            $this->json(['ok' => false], 400);
+        }
+        WatchDogService::createAdminNotification(
+            'Consulta por Producto (WhatsApp)',
+            "{$userName} solicitó información sobre: {$productName}.",
+            'product_inquiry'
+        );
+        $this->json(['ok' => true]);
+    }
 }

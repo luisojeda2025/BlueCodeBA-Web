@@ -126,8 +126,8 @@ $e = [SecurityService::class, 'e'];
             <input name="sku" x-model="prodForm.sku" placeholder="SKU (ej: BC-NEW-11)" required class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white">
             <input name="name" x-model="prodForm.name" placeholder="Nombre del Producto" required class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white">
             <input name="category" x-model="prodForm.category" placeholder="Categoría" class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white">
-            <input name="price_ars" x-model="prodForm.price_ars" type="number" step="0.01" placeholder="Precio ARS" required class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white">
-            <input name="price_usd" x-model="prodForm.price_usd" type="number" step="0.01" placeholder="Precio USD" required class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white">
+            <input name="price_ars" x-model="prodForm.price_ars" type="number" step="0.01" min="0" placeholder="Precio ARS (0 o vacío = Consultar)" class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white">
+            <input name="price_usd" x-model="prodForm.price_usd" type="number" step="0.01" min="0" placeholder="Precio USD (0 o vacío = Consultar)" class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white">
             <select name="demo_type" x-model="prodForm.demo_type" class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white">
               <option value="exe">Archivo .EXE</option>
               <option value="zip">Archivo .ZIP</option>
@@ -189,7 +189,7 @@ $e = [SecurityService::class, 'e'];
                 <td class="py-2.5 font-mono text-cyan-400"><?= $e($p['sku']) ?></td>
                 <td class="font-semibold text-white"><?= $e($p['name']) ?></td>
                 <td><?= $e($p['demo_type']) ?> (<?= (int) $p['demo_days'] ?>d)</td>
-                <td>$<?= number_format((float) $p['price_ars'], 0, ',', '.') ?></td>
+                <td><?= (float) $p['price_ars'] > 0 ? '$' . number_format((float) $p['price_ars'], 0, ',', '.') : '<span class="text-cyan-400 font-semibold">Consultar</span>' ?></td>
                 <td class="space-x-3 whitespace-nowrap">
                   <button type="button" @click='prodForm = <?= $prodJson ?>; document.getElementById("product-form-box").scrollIntoView({behavior:"smooth"})' class="text-cyan-400 hover:underline font-semibold">
                     Editar
@@ -208,31 +208,74 @@ $e = [SecurityService::class, 'e'];
       </section>
 
       <!-- TAB: ORDERS & GATEWAYS -->
-      <section x-show="tab === 'orders'" class="glass-card rounded-2xl p-6 space-y-4 overflow-x-auto">
-        <h2 class="text-lg font-bold text-white">Ventas, Pasarelas y Comisiones (Bruto vs. Neto)</h2>
+      <section x-show="tab === 'orders'" class="glass-card rounded-2xl p-6 space-y-5">
+        <h2 class="text-lg font-bold text-white">Ventas, Detalle de Compras y Pasarelas</h2>
         <div class="grid sm:grid-cols-3 gap-4 text-xs">
           <div class="p-3 rounded-xl bg-slate-900/70">Bruto: <strong class="text-white">$<?= number_format($metrics['gross_revenue'], 2, ',', '.') ?></strong></div>
           <div class="p-3 rounded-xl bg-slate-900/70">Comisiones Pasarela: <strong class="text-amber-400">$<?= number_format($metrics['gateway_fees'], 2, ',', '.') ?></strong></div>
           <div class="p-3 rounded-xl bg-slate-900/70">Neto Real: <strong class="text-emerald-400">$<?= number_format($metrics['net_revenue'], 2, ',', '.') ?></strong></div>
         </div>
-        <table class="w-full text-xs text-left">
-          <thead class="text-slate-400 border-b border-slate-800">
-            <tr><th class="py-2">Orden</th><th>Cliente</th><th>Pasarela / Condición</th><th>Bruto</th><th>Comisión</th><th>Neto</th><th>Estado</th></tr>
-          </thead>
-          <tbody class="divide-y divide-slate-800/70">
-            <?php foreach ($orders as $o): ?>
-            <tr>
-              <td class="py-2 font-mono text-cyan-300"><?= $e($o['order_code']) ?></td>
-              <td><?= $e($o['customer_name']) ?></td>
-              <td><?= $e($o['payment_condition']) ?></td>
-              <td>$<?= number_format((float) $o['gross_amount'], 0, ',', '.') ?></td>
-              <td class="text-amber-400">$<?= number_format((float) $o['gateway_fee'], 0, ',', '.') ?></td>
-              <td class="text-emerald-400 font-bold">$<?= number_format((float) $o['net_amount'], 0, ',', '.') ?></td>
-              <td><?= $e($o['status']) ?></td>
-            </tr>
-            <?php endforeach; ?>
-          </tbody>
-        </table>
+        <div class="space-y-4">
+          <?php if (empty($orders)): ?>
+            <p class="text-xs text-slate-400">Aún no hay compras registradas.</p>
+          <?php else: foreach ($orders as $o):
+            $items = $orderItemsMap[(int) $o['id']] ?? [];
+            $oBadge = $o['status'] === 'approved'
+                ? 'bg-emerald-500/20 text-emerald-300 border-emerald-400/40'
+                : ($o['status'] === 'rejected' ? 'bg-rose-500/20 text-rose-300 border-rose-400/40' : 'bg-amber-500/20 text-amber-300 border-amber-400/40');
+            $oLabel = $o['status'] === 'approved' ? 'Aprobada' : ($o['status'] === 'rejected' ? 'Rechazada' : 'Pendiente');
+          ?>
+          <div class="p-4 rounded-xl bg-slate-900/75 border border-slate-800 space-y-3 text-xs">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2.5">
+                <strong class="font-mono text-cyan-300 text-sm"><?= $e($o['order_code']) ?></strong>
+                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold border <?= $oBadge ?>"><?= $oLabel ?></span>
+              </div>
+              <span class="text-slate-400"><?= $e($o['created_at']) ?></span>
+            </div>
+
+            <div class="grid sm:grid-cols-2 gap-3 p-3 rounded-lg bg-slate-950/60 border border-slate-800/80">
+              <div>
+                <div class="text-slate-400 text-[11px]">Cliente</div>
+                <div class="text-white font-semibold"><?= $e($o['customer_name']) ?></div>
+                <div class="text-slate-300"><?= $e($o['customer_email']) ?><?= !empty($o['customer_phone']) ? ' · ' . $e($o['customer_phone']) : '' ?></div>
+              </div>
+              <div>
+                <div class="text-slate-400 text-[11px]">Pago & Totales</div>
+                <div class="text-white"><?= $e($o['payment_condition']) ?></div>
+                <div>Bruto: <strong>$<?= number_format((float) $o['gross_amount'], 0, ',', '.') ?></strong> · Comisión: <span class="text-amber-400">$<?= number_format((float) $o['gateway_fee'], 0, ',', '.') ?></span> · Neto: <strong class="text-emerald-400">$<?= number_format((float) $o['net_amount'], 0, ',', '.') ?></strong></div>
+              </div>
+            </div>
+
+            <?php if ($items): ?>
+            <div class="space-y-1">
+              <div class="text-[11px] text-slate-400">Productos incluidos:</div>
+              <?php foreach ($items as $it): ?>
+                <div class="flex justify-between text-slate-200 bg-slate-800/50 px-3 py-1.5 rounded-md">
+                  <span><?= (int) $it['quantity'] ?>× <?= $e($it['product_name']) ?></span>
+                  <span class="font-mono">$<?= number_format((float) $it['subtotal'], 0, ',', '.') ?> ARS</span>
+                </div>
+              <?php endforeach; ?>
+            </div>
+            <?php endif; ?>
+
+            <div class="flex flex-wrap gap-2 pt-1">
+              <form method="POST" action="/admin/orders/status" class="inline">
+                <input type="hidden" name="_csrf" value="<?= $e($csrf) ?>">
+                <input type="hidden" name="order_id" value="<?= (int) $o['id'] ?>">
+                <input type="hidden" name="status" value="approved">
+                <button class="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold transition">✓ Aceptar Compra</button>
+              </form>
+              <form method="POST" action="/admin/orders/status" class="inline">
+                <input type="hidden" name="_csrf" value="<?= $e($csrf) ?>">
+                <input type="hidden" name="order_id" value="<?= (int) $o['id'] ?>">
+                <input type="hidden" name="status" value="rejected">
+                <button class="px-3.5 py-1.5 rounded-lg bg-rose-600/80 hover:bg-rose-500 text-white font-semibold transition">✕ Rechazar Compra</button>
+              </form>
+            </div>
+          </div>
+          <?php endforeach; endif; ?>
+        </div>
       </section>
 
       <!-- TAB: DEMOS 15 DIAS -->
