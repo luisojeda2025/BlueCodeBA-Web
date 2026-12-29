@@ -110,9 +110,24 @@ function bc_social_svg(string $platform): string {
           <span id="cart-count" class="hidden absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-cyan-400 text-slate-950 text-[11px] font-bold flex items-center justify-center">0</span>
         </button>
 
-        <a href="/admin" class="hidden sm:inline-flex px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-800/80 border border-slate-700 hover:border-cyan-400/50 text-slate-200 transition" data-track="nav_admin">
-          Super Admin
-        </a>
+        <?php if (!empty($_SESSION['user_id'])): ?>
+          <?php if (empty($_SESSION['is_super_admin']) && ($_SESSION['role_label'] ?? '') === 'Cliente'): ?>
+            <span class="hidden sm:inline-flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-800/80 border border-slate-700 text-cyan-300">
+              <?= $e(explode(' ', (string) ($_SESSION['user_name'] ?? 'Usuario'))[0]) ?>
+            </span>
+          <?php else: ?>
+            <a href="/admin" class="hidden sm:inline-flex px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-800/80 border border-cyan-500/40 text-cyan-300 transition" data-track="nav_panel">
+              Panel Admin
+            </a>
+          <?php endif; ?>
+          <a href="/salir" class="hidden sm:inline-flex px-3 py-2 rounded-xl text-xs font-medium bg-rose-500/15 border border-rose-500/30 text-rose-300 hover:bg-rose-500/25 transition" data-track="nav_logout">
+            Salir
+          </a>
+        <?php else: ?>
+          <a href="/ingresar" class="hidden sm:inline-flex px-4 py-2 rounded-xl text-xs font-semibold bg-slate-800/80 border border-slate-700 hover:border-cyan-400/50 text-slate-200 transition" data-track="nav_ingresar">
+            Ingresar
+          </a>
+        <?php endif; ?>
 
         <button @click="mobileMenu = !mobileMenu" class="lg:hidden p-2 rounded-lg text-slate-300 hover:text-white">
           <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
@@ -126,7 +141,14 @@ function bc_social_svg(string $platform): string {
       <a href="#clientes" @click="mobileMenu=false" class="block py-2 text-sm text-slate-200">Nuestros Clientes</a>
       <a href="#desarrollos" @click="mobileMenu=false" class="block py-2 text-sm text-slate-200">Desarrollos a Medida</a>
       <a href="#nosotros" @click="mobileMenu=false" class="block py-2 text-sm text-slate-200">Nosotros</a>
-      <a href="/admin" class="block py-2 text-sm text-cyan-400 font-semibold">Super Admin</a>
+      <?php if (!empty($_SESSION['user_id'])): ?>
+        <?php if (!empty($_SESSION['is_super_admin']) || ($_SESSION['role_label'] ?? '') !== 'Cliente'): ?>
+          <a href="/admin" class="block py-2 text-sm text-cyan-400 font-semibold">Panel Admin</a>
+        <?php endif; ?>
+        <a href="/salir" class="block py-2 text-sm text-rose-400 font-semibold">Salir</a>
+      <?php else: ?>
+        <a href="/ingresar" class="block py-2 text-sm text-cyan-400 font-semibold">Ingresar / Crear Cuenta</a>
+      <?php endif; ?>
     </div>
   </header>
 

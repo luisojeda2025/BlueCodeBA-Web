@@ -22,6 +22,7 @@ use App\Services\WatchDogService;
 use App\Controllers\PublicController;
 use App\Controllers\ApiController;
 use App\Controllers\AdminController;
+use App\Controllers\AuthController;
 
 Env::load($rootDir . '/.env');
 SecurityService::startSecureSession();
@@ -60,6 +61,14 @@ if ($uri === '/' || $uri === '/productos' || $uri === '/nosotros' || $uri === '/
     (new ApiController())->submitCustomRequest();
 } elseif ($uri === '/api/notifications/poll' && $method === 'GET') {
     (new ApiController())->pollNotifications();
+} elseif ($uri === '/ingresar' && $method === 'GET') {
+    (new AuthController())->showAuth();
+} elseif ($uri === '/ingresar' && $method === 'POST') {
+    (new AuthController())->login();
+} elseif ($uri === '/registro' && $method === 'POST') {
+    (new AuthController())->register();
+} elseif ($uri === '/salir') {
+    (new AuthController())->logout();
 } elseif ($uri === '/admin/login' && $method === 'GET') {
     (new AdminController())->loginForm();
 } elseif ($uri === '/admin/login' && $method === 'POST') {
