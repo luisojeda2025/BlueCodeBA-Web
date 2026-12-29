@@ -132,53 +132,24 @@ function bc_social_svg(string $platform): string {
 
   <!-- Hero Section -->
   <section id="inicio" class="hero-mesh pt-32 pb-20 border-b border-slate-800/60">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid lg:grid-cols-12 gap-12 items-center">
-      <div class="lg:col-span-7 space-y-6">
-        <span class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-cyan-500/10 text-cyan-300 border border-cyan-400/25">
-          <span class="w-2 h-2 rounded-full bg-cyan-400 animate-ping"></span>
-          Ingeniería Full Stack · PWA Instalable · WatchDog Security
-        </span>
-        <h1 class="text-4xl sm:text-5xl lg:text-6xl font-extrabold text-white leading-tight tracking-tight">
-          Software de <span class="text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-blue-500">Alto Impacto</span> para Empresas y Profesionales
-        </h1>
-        <p class="text-lg text-slate-300 max-w-2xl leading-relaxed">
-          Desarrollamos sistemas web, aplicaciones de escritorio (<code class="text-cyan-300">.exe</code>) y plataformas críticas a medida con ciberseguridad activa. Probá nuestras demos con licencia <strong>Trial de 15 días</strong> o solicitá tu proyecto personalizado.
-        </p>
-        <div class="flex flex-wrap gap-4 pt-2">
-          <a href="#productos" class="px-6 py-3.5 rounded-xl font-semibold text-white bg-gradient-to-r from-[#0A3B75] to-[#0099CC] shadow-lg shadow-cyan-500/25 hover:opacity-95 transition" data-track="hero_ver_productos">
-            Explorar Productos y Demos
-          </a>
-          <a href="#desarrollos" class="px-6 py-3.5 rounded-xl font-semibold text-cyan-300 bg-slate-900/70 border border-cyan-400/30 hover:bg-slate-800 transition" data-track="hero_desarrollo_medida">
-            Pedir Desarrollo a Medida
-          </a>
-        </div>
-      </div>
-
-      <div class="lg:col-span-5">
-        <div class="glass-card rounded-3xl p-8 space-y-5">
-          <div class="flex items-center justify-between">
-            <span class="text-xs font-mono uppercase tracking-wider text-cyan-400">&lt;BA/&gt; Ecosistema</span>
-            <span class="px-2.5 py-1 rounded-md text-xs font-mono bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">WatchDog Activo</span>
-          </div>
-          <div class="grid grid-cols-2 gap-4">
-            <div class="p-4 rounded-2xl bg-slate-900/70 border border-slate-800">
-              <div class="text-2xl font-bold text-white"><?= count($products) ?>+</div>
-              <div class="text-xs text-slate-400 mt-1">Productos Activos</div>
-            </div>
-            <div class="p-4 rounded-2xl bg-slate-900/70 border border-slate-800">
-              <div class="text-2xl font-bold text-cyan-400">15 Días</div>
-              <div class="text-xs text-slate-400 mt-1">Trial Demo Validado</div>
-            </div>
-            <div class="p-4 rounded-2xl bg-slate-900/70 border border-slate-800">
-              <div class="text-2xl font-bold text-white">MP & NX</div>
-              <div class="text-xs text-slate-400 mt-1">Mercado Pago / Naranja X</div>
-            </div>
-            <div class="p-4 rounded-2xl bg-slate-900/70 border border-slate-800">
-              <div class="text-2xl font-bold text-emerald-400">100%</div>
-              <div class="text-xs text-slate-400 mt-1">PWA Mobile Ready</div>
-            </div>
-          </div>
-        </div>
+    <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-6">
+      <span class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-cyan-500/10 text-cyan-300 border border-cyan-400/25">
+        <span class="w-2 h-2 rounded-full bg-cyan-400 animate-ping"></span>
+        Ingeniería Full Stack · Soluciones Profesionales
+      </span>
+      <h1 class="text-4xl sm:text-5xl lg:text-6xl font-extrabold text-white leading-tight tracking-tight">
+        Software de <span class="text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-blue-500">Alto Impacto</span> para Empresas y Profesionales
+      </h1>
+      <p class="text-lg text-slate-300 max-w-2xl mx-auto leading-relaxed">
+        Desarrollamos sistemas web, aplicaciones de escritorio (<code class="text-cyan-300">.exe</code>) y plataformas críticas a medida. Probá nuestras demos con licencia <strong>Trial de 15 días</strong> o solicitá tu proyecto personalizado.
+      </p>
+      <div class="flex flex-wrap justify-center gap-4 pt-2">
+        <a href="#productos" class="px-6 py-3.5 rounded-xl font-semibold text-white bg-gradient-to-r from-[#0A3B75] to-[#0099CC] shadow-lg shadow-cyan-500/25 hover:opacity-95 transition" data-track="hero_ver_productos">
+          Explorar Productos y Demos
+        </a>
+        <a href="#desarrollos" class="px-6 py-3.5 rounded-xl font-semibold text-cyan-300 bg-slate-900/70 border border-cyan-400/30 hover:bg-slate-800 transition" data-track="hero_desarrollo_medida">
+          Pedir Desarrollo a Medida
+        </a>
       </div>
     </div>
   </section>

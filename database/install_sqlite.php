@@ -341,7 +341,7 @@ foreach ($seos as $seo) {
 
 // Seed Settings
 $settings = [
-    ['app_version', 'v1.0.0'],
+    ['app_version', 'v1.0.1'],
     ['copyright_year', '2027'],
     ['company_name', 'BlueCodeBA'],
     ['mp_commission_percent', '4.83'],
