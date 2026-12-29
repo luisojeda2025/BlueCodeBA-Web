@@ -224,6 +224,7 @@ $e = [SecurityService::class, 'e'];
             'aprobado'      => ['label' => 'Aprobado',         'badge' => 'bg-emerald-500/20 text-emerald-300 border-emerald-400/50','bg' => '#064E3B'],
             'en_desarrollo' => ['label' => 'En Desarrollo',    'badge' => 'bg-blue-500/20 text-blue-300 border-blue-400/50',     'bg' => '#1E3A8A'],
             'entregado'     => ['label' => 'Entregado',        'badge' => 'bg-teal-500/20 text-teal-300 border-teal-400/50',     'bg' => '#134E4A'],
+            'desestimar'    => ['label' => 'Desestimar',       'badge' => 'bg-slate-500/25 text-slate-300 border-slate-400/50',  'bg' => '#334155'],
         ];
         foreach ($customRequests as $cr):
             $stMeta = $statusMap[$cr['status']] ?? $statusMap['nuevo'];

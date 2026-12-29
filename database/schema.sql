@@ -143,7 +143,7 @@ CREATE TABLE IF NOT EXISTS `custom_requests` (
   `timeline` VARCHAR(80) DEFAULT NULL,
   `description` TEXT NOT NULL,
   `attachment_path` VARCHAR(255) DEFAULT NULL,
-  `status` ENUM('nuevo','respondido','comunicarse','en_analisis','presupuestado','aprobado','en_desarrollo','entregado') NOT NULL DEFAULT 'nuevo',
+  `status` ENUM('nuevo','respondido','comunicarse','en_analisis','presupuestado','aprobado','en_desarrollo','entregado','desestimar') NOT NULL DEFAULT 'nuevo',
   `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
