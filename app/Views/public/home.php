@@ -90,6 +90,7 @@ function bc_social_svg(string $platform): string {
       </a>
 
       <nav class="hidden lg:flex items-center gap-7 text-sm font-medium text-slate-200">
+        <a href="#inicio" class="hover:text-cyan-400 transition" data-track="nav_inicio">Inicio</a>
         <a href="#productos" class="hover:text-cyan-400 transition" data-track="nav_productos">Productos & Demos</a>
         <a href="#clientes" class="hover:text-cyan-400 transition" data-track="nav_clientes">Nuestros Clientes</a>
         <a href="#desarrollos" class="hover:text-cyan-400 transition" data-track="nav_desarrollos">Desarrollos a Medida</a>
@@ -131,6 +132,7 @@ function bc_social_svg(string $platform): string {
 
     <!-- Mobile Menu -->
     <div x-show="mobileMenu" x-transition class="lg:hidden px-6 pb-5 pt-2 space-y-2 border-t border-slate-800/80 bg-[#060D1A]/95">
+      <a href="#inicio" @click="mobileMenu=false" class="block py-2 text-sm text-slate-200">Inicio</a>
       <a href="#productos" @click="mobileMenu=false" class="block py-2 text-sm text-slate-200">Productos & Demos</a>
       <a href="#clientes" @click="mobileMenu=false" class="block py-2 text-sm text-slate-200">Nuestros Clientes</a>
       <a href="#desarrollos" @click="mobileMenu=false" class="block py-2 text-sm text-slate-200">Desarrollos a Medida</a>
