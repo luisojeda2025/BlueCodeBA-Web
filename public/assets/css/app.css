@@ -105,3 +105,9 @@ body {
   color: #F1F5F9 !important;
   border-radius: 18px !important;
 }
+
+.swal2-popup.bc-swal .swal2-title {
+  font-size: 1.3rem !important;
+  line-height: 1.35 !important;
+  padding: 0.5em 1em 0.25em !important;
+}
