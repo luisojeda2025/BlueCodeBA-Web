@@ -57,7 +57,7 @@ INSERT IGNORE INTO `seo_metadata` (`page_slug`, `meta_title`, `meta_description`
 
 -- System Settings
 INSERT IGNORE INTO `system_settings` (`setting_key`, `setting_value`) VALUES
-('app_version', 'v1.0.5'),
+('app_version', 'v1.0.6'),
 ('copyright_year', '2027'),
 ('company_name', 'BlueCodeBA'),
 ('mp_commission_percent', '4.83'),

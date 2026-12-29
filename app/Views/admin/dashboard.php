@@ -57,6 +57,9 @@ $e = [SecurityService::class, 'e'];
               :class="tab === '<?= $tKey ?>' ? 'bg-gradient-to-r from-[#0A3B75] to-[#0099CC] text-white font-semibold shadow-lg shadow-cyan-500/15' : 'bg-slate-900/60 text-slate-300 hover:bg-slate-800/80'"
               class="w-full text-left px-4 py-2.5 rounded-xl text-sm transition flex items-center justify-between">
         <span><?= $tLabel ?></span>
+        <?php if ($tKey === 'requests' && !empty($metrics['new_custom_requests'])): ?>
+          <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-400 text-slate-950 animate-pulse"><?= (int) $metrics['new_custom_requests'] ?></span>
+        <?php endif; ?>
       </button>
       <?php endforeach; ?>
     </aside>
@@ -79,9 +82,9 @@ $e = [SecurityService::class, 'e'];
             <div class="text-xs text-slate-400">Ventas Netas (ARS)</div>
             <div class="text-2xl font-bold text-emerald-400 mt-1">$<?= number_format($metrics['net_revenue'], 0, ',', '.') ?></div>
           </div>
-          <div class="glass-card rounded-2xl p-4">
-            <div class="text-xs text-slate-400">Demos 15d / Descargas</div>
-            <div class="text-2xl font-bold text-white mt-1"><?= $metrics['demos_total'] ?> / <?= $metrics['demos_downloads'] ?></div>
+          <div @click="tab='requests'; location.hash='tab-requests'" class="glass-card rounded-2xl p-4 cursor-pointer border-amber-400/30">
+            <div class="text-xs text-slate-400">Pedidos a Medida (Nuevos)</div>
+            <div class="text-2xl font-bold text-amber-400 mt-1"><?= (int) $metrics['custom_requests'] ?> <span class="text-xs font-normal text-amber-300">(<?= (int) $metrics['new_custom_requests'] ?> nuevos)</span></div>
           </div>
         </div>
 

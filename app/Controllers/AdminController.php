@@ -100,6 +100,7 @@ class AdminController
             'demos_total' => (int) $pdo->query("SELECT COUNT(*) FROM demo_licenses")->fetchColumn(),
             'demos_downloads' => (int) ($pdo->query("SELECT COALESCE(SUM(download_count), 0) FROM demo_licenses")->fetchColumn()),
             'custom_requests' => (int) $pdo->query("SELECT COUNT(*) FROM custom_requests")->fetchColumn(),
+            'new_custom_requests' => (int) $pdo->query("SELECT COUNT(*) FROM custom_requests WHERE status = 'nuevo'")->fetchColumn(),
             'blocked_ips' => (int) $pdo->query("SELECT COUNT(*) FROM blocked_ips")->fetchColumn(),
         ];
 

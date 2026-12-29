@@ -127,21 +127,69 @@
   }
 
   // Background Poller for Admin & Client Notifications
+  let adminModalOpen = false;
   function startNotificationPoller() {
     const role = document.body.dataset.notifRole || 'client';
     const ticketRef = localStorage.getItem('bcba_last_ticket') || '';
-    setInterval(async () => {
+
+    async function checkNow() {
       try {
         const res = await fetch(`/api/notifications/poll?role=${encodeURIComponent(role)}&ref=${encodeURIComponent(ticketRef)}`);
         if (!res.ok) return;
         const data = await res.json();
-        if (data.notifications && data.notifications.length > 0) {
-          data.notifications.forEach((n) => {
-            triggerSystemNotification(n.title, n.body, role === 'admin' ? '/admin' : '/#desarrollos');
-          });
+        if (!data.notifications || data.notifications.length === 0) return;
+
+        if (role === 'admin') {
+          if (adminModalOpen) return;
+          adminModalOpen = true;
+          window.playBlueCodeChime();
+          const ids = data.notifications.map((n) => n.id);
+          const listHtml = data.notifications.map((n) =>
+            `<div class="text-left p-2.5 rounded-lg bg-slate-900/80 border border-cyan-500/30 mb-2"><div class="font-semibold text-cyan-300 text-sm">${n.title}</div><div class="text-xs text-slate-300 mt-0.5">${n.body}</div></div>`
+          ).join('');
+
+          if ('Notification' in window && Notification.permission === 'granted' && swRegistration && swRegistration.active) {
+            swRegistration.active.postMessage({
+              type: 'SHOW_NOTIFICATION',
+              payload: { title: data.notifications[0].title, body: data.notifications[0].body, url: '/admin#tab-requests' }
+            });
+          }
+
+          if (window.Swal) {
+            Swal.fire({
+              icon: 'info',
+              title: `Tienes ${data.notifications.length} aviso(s) nuevo(s)`,
+              html: `<div class="max-h-60 overflow-y-auto">${listHtml}</div>`,
+              customClass: { popup: 'bc-swal' },
+              allowOutsideClick: false,
+              allowEscapeKey: false,
+              confirmButtonColor: '#0099CC',
+              confirmButtonText: 'Aceptar y Ver'
+            }).then(async () => {
+              await fetch('/api/notifications/ack', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ ids })
+              });
+              adminModalOpen = false;
+              const hasReq = data.notifications.some((n) => n.category === 'custom_request');
+              if (hasReq) {
+                location.hash = 'tab-requests';
+                location.reload();
+              }
+            });
+          }
+          return;
         }
+
+        data.notifications.forEach((n) => {
+          triggerSystemNotification(n.title, n.body, '/#desarrollos');
+        });
       } catch (e) {}
-    }, 12000);
+    }
+
+    checkNow();
+    setInterval(checkNow, 8000);
   }
 
   // 5. Analytics Click & View Tracker

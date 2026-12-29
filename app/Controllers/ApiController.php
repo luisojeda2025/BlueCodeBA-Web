@@ -261,13 +261,8 @@ class ApiController
             if (empty($_SESSION['user_id'])) {
                 $this->json(['notifications' => []]);
             }
-            $stmt = $pdo->query("SELECT id, title, body, category, created_at FROM notifications WHERE target_role = 'admin' AND is_read = 0 ORDER BY id DESC LIMIT 5");
+            $stmt = $pdo->query("SELECT id, title, body, category, created_at FROM notifications WHERE target_role = 'admin' AND is_read = 0 ORDER BY id DESC LIMIT 10");
             $rows = $stmt->fetchAll();
-            if ($rows) {
-                $ids = array_column($rows, 'id');
-                $in = implode(',', array_map('intval', $ids));
-                $pdo->exec("UPDATE notifications SET is_read = 1 WHERE id IN ({$in})");
-            }
             $this->json(['notifications' => $rows]);
         }
 
@@ -283,5 +278,21 @@ class ApiController
             $pdo->exec("UPDATE notifications SET is_read = 1 WHERE id IN ({$in})");
         }
         $this->json(['notifications' => $rows]);
+    }
+
+    public function ackNotification(): void
+    {
+        SecurityService::startSecureSession();
+        if (empty($_SESSION['user_id'])) {
+            $this->json(['ok' => false], 403);
+        }
+        $data = $this->readJsonBody();
+        $ids = $data['ids'] ?? [];
+        if (!is_array($ids) || count($ids) === 0) {
+            $this->json(['ok' => true]);
+        }
+        $clean = implode(',', array_map('intval', $ids));
+        Database::getInstance()->exec("UPDATE notifications SET is_read = 1 WHERE target_role = 'admin' AND id IN ({$clean})");
+        $this->json(['ok' => true]);
     }
 }
