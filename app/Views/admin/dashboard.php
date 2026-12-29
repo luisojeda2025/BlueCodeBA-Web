@@ -1,0 +1,386 @@
+<?php
+use App\Services\SecurityService;
+$e = [SecurityService::class, 'e'];
+?>
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Super Admin Dashboard | Blue Code BA</title>
+  <meta name="csrf-token" content="<?= $e($csrf) ?>">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <link rel="stylesheet" href="/assets/css/app.css">
+</head>
+<body class="bg-[#060D1A] text-slate-200 min-h-screen" data-notif-role="admin" x-data="{ tab: (location.hash.replace('#tab-','') || 'dashboard') }">
+
+  <!-- Top Glassmorphism Bar -->
+  <header class="glass-nav sticky top-0 z-40 px-4 sm:px-8 h-16 flex items-center justify-between">
+    <div class="flex items-center gap-3">
+      <img src="/assets/img/logo.png" alt="Blue Code BA" class="h-8">
+      <span class="hidden sm:inline-block px-2.5 py-0.5 rounded-md text-[11px] font-mono bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">
+        SUPER ADMIN · <?= $e($user['role_label']) ?>
+      </span>
+    </div>
+    <div class="flex items-center gap-3">
+      <button onclick="playBlueCodeChime(); requestNotificationPermission()" class="px-3 py-1.5 rounded-lg text-xs bg-slate-800 border border-slate-700 text-cyan-300 hover:text-white">
+        🔔 Probar Alerta Sonora
+      </button>
+      <a href="/" target="_blank" class="text-xs text-slate-300 hover:text-cyan-400">Ver Sitio ↗</a>
+      <a href="/admin/logout" class="px-3 py-1.5 rounded-lg text-xs bg-rose-500/20 text-rose-300 border border-rose-500/30">Salir</a>
+    </div>
+  </header>
+
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 grid lg:grid-cols-12 gap-6">
+    <!-- Sidebar Navigation -->
+    <aside class="lg:col-span-3 space-y-1.5">
+      <?php
+      $navItems = [
+          ['dashboard', '📊 Dashboard & Métricas', 'dashboard'],
+          ['products', '📦 Productos (CRUD)', 'products'],
+          ['orders', '💳 Ventas & Pasarelas', 'orders'],
+          ['demos', '⏱ Demos 15 Días', 'demos'],
+          ['requests', '🛠 Desarrollos a Medida', 'custom_requests'],
+          ['clients', '🏢 Nuestros Clientes', 'clients'],
+          ['about', 'ℹ Sección Nosotros', 'about'],
+          ['users', '🔐 Usuarios & RBAC', 'users'],
+          ['seo', '🚀 SEO & Posición', 'seo'],
+          ['watchdog', '🛡 WatchDog Seguridad', 'watchdog'],
+      ];
+      foreach ($navItems as [$tKey, $tLabel, $mSlug]):
+          if (empty($perms[$mSlug]['view'])) continue;
+      ?>
+      <button @click="tab='<?= $tKey ?>'; location.hash='tab-<?= $tKey ?>'"
+              :class="tab === '<?= $tKey ?>' ? 'bg-gradient-to-r from-[#0A3B75] to-[#0099CC] text-white font-semibold shadow-lg shadow-cyan-500/15' : 'bg-slate-900/60 text-slate-300 hover:bg-slate-800/80'"
+              class="w-full text-left px-4 py-2.5 rounded-xl text-sm transition flex items-center justify-between">
+        <span><?= $tLabel ?></span>
+      </button>
+      <?php endforeach; ?>
+    </aside>
+
+    <!-- Main Panel -->
+    <main class="lg:col-span-9 space-y-6">
+
+      <!-- TAB: DASHBOARD -->
+      <section x-show="tab === 'dashboard'" class="space-y-6">
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+          <div class="glass-card rounded-2xl p-4">
+            <div class="text-xs text-slate-400">Vistas de Página</div>
+            <div class="text-2xl font-bold text-white mt-1"><?= number_format($metrics['page_views']) ?></div>
+          </div>
+          <div class="glass-card rounded-2xl p-4">
+            <div class="text-xs text-slate-400">Clicks Totales Web</div>
+            <div class="text-2xl font-bold text-cyan-400 mt-1"><?= number_format($metrics['total_clicks']) ?></div>
+          </div>
+          <div class="glass-card rounded-2xl p-4">
+            <div class="text-xs text-slate-400">Ventas Netas (ARS)</div>
+            <div class="text-2xl font-bold text-emerald-400 mt-1">$<?= number_format($metrics['net_revenue'], 0, ',', '.') ?></div>
+          </div>
+          <div class="glass-card rounded-2xl p-4">
+            <div class="text-xs text-slate-400">Demos 15d / Descargas</div>
+            <div class="text-2xl font-bold text-white mt-1"><?= $metrics['demos_total'] ?> / <?= $metrics['demos_downloads'] ?></div>
+          </div>
+        </div>
+
+        <div class="grid md:grid-cols-2 gap-6">
+          <div class="glass-card rounded-2xl p-5">
+            <h3 class="text-sm font-semibold text-white mb-3">Embudo de Conversión & Tráfico</h3>
+            <div id="chart-funnel" class="h-64"></div>
+          </div>
+          <div class="glass-card rounded-2xl p-5">
+            <h3 class="text-sm font-semibold text-white mb-3">Top Clicks en Elementos de la Web</h3>
+            <div class="space-y-2 text-xs">
+              <?php if (empty($topClicks)): ?>
+                <p class="text-slate-400">Aún no hay clicks registrados. Navegá por el sitio público para ver el conteo en vivo.</p>
+              <?php else: foreach ($topClicks as $tc): ?>
+                <div class="flex items-center justify-between p-2.5 rounded-lg bg-slate-900/70">
+                  <span class="font-mono text-cyan-300"><?= $e($tc['element_id']) ?></span>
+                  <span class="font-bold text-white"><?= (int) $tc['hits'] ?> clicks</span>
+                </div>
+              <?php endforeach; endif; ?>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB: PRODUCTS CRUD -->
+      <section x-show="tab === 'products'" class="space-y-6">
+        <div class="glass-card rounded-2xl p-6">
+          <h2 class="text-lg font-bold text-white mb-4">Agregar / Editar Producto (CRUD Autoajustable)</h2>
+          <form method="POST" action="/admin/products/save" class="grid sm:grid-cols-3 gap-3 text-xs">
+            <input type="hidden" name="_csrf" value="<?= $e($csrf) ?>">
+            <input name="sku" placeholder="SKU (ej: BC-NEW-11)" required class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white">
+            <input name="name" placeholder="Nombre del Producto" required class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white">
+            <input name="category" placeholder="Categoría" value="Escritorio (.EXE)" class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white">
+            <input name="price_ars" type="number" step="0.01" placeholder="Precio ARS" required class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white">
+            <input name="price_usd" type="number" step="0.01" placeholder="Precio USD" required class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white">
+            <select name="demo_type" class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white">
+              <option value="exe">Archivo .EXE</option>
+              <option value="zip">Archivo .ZIP</option>
+              <option value="web">Acceso Web</option>
+              <option value="none">Sin Demo</option>
+            </select>
+            <input name="demo_target" placeholder="Archivo en storage/demos o URL Web" class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white sm:col-span-2">
+            <input name="version" value="1.0.0" placeholder="Versión" class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white">
+            <input name="short_description" placeholder="Descripción corta" required class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white sm:col-span-3">
+            <button type="submit" class="sm:col-span-3 py-2.5 rounded-xl font-semibold text-white bg-gradient-to-r from-[#0A3B75] to-[#0099CC]">Guardar Producto</button>
+          </form>
+        </div>
+
+        <div class="glass-card rounded-2xl p-6 overflow-x-auto">
+          <table class="w-full text-xs text-left">
+            <thead class="text-slate-400 border-b border-slate-800">
+              <tr><th class="py-2">SKU</th><th>Producto</th><th>Demo</th><th>Precio ARS</th><th>Acción</th></tr>
+            </thead>
+            <tbody class="divide-y divide-slate-800/70">
+              <?php foreach ($products as $p): ?>
+              <tr>
+                <td class="py-2.5 font-mono text-cyan-400"><?= $e($p['sku']) ?></td>
+                <td class="font-semibold text-white"><?= $e($p['name']) ?></td>
+                <td><?= $e($p['demo_type']) ?> (<?= (int) $p['demo_days'] ?>d)</td>
+                <td>$<?= number_format((float) $p['price_ars'], 0, ',', '.') ?></td>
+                <td>
+                  <form method="POST" action="/admin/products/delete" class="inline">
+                    <input type="hidden" name="_csrf" value="<?= $e($csrf) ?>">
+                    <input type="hidden" name="id" value="<?= (int) $p['id'] ?>">
+                    <button class="text-rose-400 hover:underline">Eliminar</button>
+                  </form>
+                </td>
+              </tr>
+              <?php endforeach; ?>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- TAB: ORDERS & GATEWAYS -->
+      <section x-show="tab === 'orders'" class="glass-card rounded-2xl p-6 space-y-4 overflow-x-auto">
+        <h2 class="text-lg font-bold text-white">Ventas, Pasarelas y Comisiones (Bruto vs. Neto)</h2>
+        <div class="grid sm:grid-cols-3 gap-4 text-xs">
+          <div class="p-3 rounded-xl bg-slate-900/70">Bruto: <strong class="text-white">$<?= number_format($metrics['gross_revenue'], 2, ',', '.') ?></strong></div>
+          <div class="p-3 rounded-xl bg-slate-900/70">Comisiones Pasarela: <strong class="text-amber-400">$<?= number_format($metrics['gateway_fees'], 2, ',', '.') ?></strong></div>
+          <div class="p-3 rounded-xl bg-slate-900/70">Neto Real: <strong class="text-emerald-400">$<?= number_format($metrics['net_revenue'], 2, ',', '.') ?></strong></div>
+        </div>
+        <table class="w-full text-xs text-left">
+          <thead class="text-slate-400 border-b border-slate-800">
+            <tr><th class="py-2">Orden</th><th>Cliente</th><th>Pasarela / Condición</th><th>Bruto</th><th>Comisión</th><th>Neto</th><th>Estado</th></tr>
+          </thead>
+          <tbody class="divide-y divide-slate-800/70">
+            <?php foreach ($orders as $o): ?>
+            <tr>
+              <td class="py-2 font-mono text-cyan-300"><?= $e($o['order_code']) ?></td>
+              <td><?= $e($o['customer_name']) ?></td>
+              <td><?= $e($o['payment_condition']) ?></td>
+              <td>$<?= number_format((float) $o['gross_amount'], 0, ',', '.') ?></td>
+              <td class="text-amber-400">$<?= number_format((float) $o['gateway_fee'], 0, ',', '.') ?></td>
+              <td class="text-emerald-400 font-bold">$<?= number_format((float) $o['net_amount'], 0, ',', '.') ?></td>
+              <td><?= $e($o['status']) ?></td>
+            </tr>
+            <?php endforeach; ?>
+          </tbody>
+        </table>
+      </section>
+
+      <!-- TAB: DEMOS 15 DIAS -->
+      <section x-show="tab === 'demos'" class="glass-card rounded-2xl p-6 overflow-x-auto">
+        <h2 class="text-lg font-bold text-white mb-4">Licencias Demo Emitidas (Validez 15 Días)</h2>
+        <table class="w-full text-xs text-left">
+          <thead class="text-slate-400 border-b border-slate-800">
+            <tr><th class="py-2">Token</th><th>Producto</th><th>Solicitante</th><th>Vence</th><th>Descargas</th></tr>
+          </thead>
+          <tbody class="divide-y divide-slate-800/70">
+            <?php foreach ($demos as $d): ?>
+            <tr>
+              <td class="py-2 font-mono text-cyan-300"><?= $e($d['license_token']) ?></td>
+              <td><?= $e($d['product_name']) ?></td>
+              <td><?= $e($d['requester_name']) ?> (<?= $e($d['requester_email']) ?>)</td>
+              <td><?= $e($d['expires_at']) ?></td>
+              <td><?= (int) $d['download_count'] ?></td>
+            </tr>
+            <?php endforeach; ?>
+          </tbody>
+        </table>
+      </section>
+
+      <!-- TAB: CUSTOM REQUESTS -->
+      <section x-show="tab === 'requests'" class="glass-card rounded-2xl p-6 space-y-4">
+        <h2 class="text-lg font-bold text-white">Pedidos de Desarrollos Personalizados</h2>
+        <?php foreach ($customRequests as $cr): ?>
+        <form method="POST" action="/admin/requests/reply" class="p-4 rounded-xl bg-slate-900/70 border border-slate-800 space-y-2 text-xs">
+          <input type="hidden" name="_csrf" value="<?= $e($csrf) ?>">
+          <input type="hidden" name="request_id" value="<?= (int) $cr['id'] ?>">
+          <div class="flex flex-wrap justify-between gap-2">
+            <strong class="text-cyan-300 font-mono"><?= $e($cr['ticket_code']) ?> — <?= $e($cr['client_name']) ?> (<?= $e($cr['organization']) ?>)</strong>
+            <span class="text-slate-400"><?= $e($cr['project_type']) ?> · <?= $e($cr['budget_range']) ?></span>
+          </div>
+          <p class="text-slate-300"><?= $e($cr['description']) ?></p>
+          <div class="flex flex-wrap gap-2 pt-2">
+            <select name="status" class="px-2.5 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-white">
+              <?php foreach (['nuevo','en_analisis','presupuestado','aprobado','en_desarrollo','entregado'] as $st): ?>
+                <option value="<?= $st ?>" <?= $cr['status'] === $st ? 'selected' : '' ?>><?= $st ?></option>
+              <?php endforeach; ?>
+            </select>
+            <input name="reply_message" placeholder="Enviar mensaje al cliente (dispara alerta sonora)..." class="flex-1 min-w-[200px] px-3 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-white">
+            <button class="px-4 py-1.5 rounded-lg bg-cyan-600 text-white font-semibold">Actualizar / Notificar</button>
+          </div>
+        </form>
+        <?php endforeach; ?>
+      </section>
+
+      <!-- TAB: CLIENTS -->
+      <section x-show="tab === 'clients'" class="glass-card rounded-2xl p-6 space-y-4">
+        <h2 class="text-lg font-bold text-white">Nuestros Clientes (CRUD)</h2>
+        <form method="POST" action="/admin/clients/save" class="grid sm:grid-cols-3 gap-3 text-xs">
+          <input type="hidden" name="_csrf" value="<?= $e($csrf) ?>">
+          <input name="name" placeholder="Nombre Institución / Empresa" required class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white">
+          <input name="sector" placeholder="Rubro / Sector" required class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white">
+          <input name="location" placeholder="Ubicación" class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white">
+          <input name="project_name" placeholder="Proyecto / Software" required class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white">
+          <input name="website_url" placeholder="URL (opcional)" class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white">
+          <input name="badge_text" placeholder="Etiqueta" class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white">
+          <textarea name="description" placeholder="Descripción del caso de éxito" required class="sm:col-span-3 px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white"></textarea>
+          <button class="sm:col-span-3 py-2 rounded-xl bg-cyan-600 text-white font-semibold">Agregar Cliente</button>
+        </form>
+      </section>
+
+      <!-- TAB: ABOUT CRUD -->
+      <section x-show="tab === 'about'" class="glass-card rounded-2xl p-6">
+        <h2 class="text-lg font-bold text-white mb-4">Editar Sección "Nosotros"</h2>
+        <form method="POST" action="/admin/about/save" class="space-y-3 text-xs">
+          <input type="hidden" name="_csrf" value="<?= $e($csrf) ?>">
+          <input name="title" value="<?= $e($about['title'] ?? '') ?>" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white">
+          <input name="subtitle" value="<?= $e($about['subtitle'] ?? '') ?>" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white">
+          <textarea name="content" rows="7" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white"><?= $e($about['content'] ?? '') ?></textarea>
+          <button class="px-6 py-2.5 rounded-xl bg-cyan-600 text-white font-semibold">Guardar Sección Nosotros</button>
+        </form>
+      </section>
+
+      <!-- TAB: USERS & RBAC -->
+      <section x-show="tab === 'users'" class="glass-card rounded-2xl p-6 space-y-6">
+        <h2 class="text-lg font-bold text-white">Crear Usuario y Asignar Permisos por Módulo (RBAC)</h2>
+        <form method="POST" action="/admin/users/save" class="space-y-4 text-xs">
+          <input type="hidden" name="_csrf" value="<?= $e($csrf) ?>">
+          <div class="grid sm:grid-cols-4 gap-3">
+            <input name="full_name" placeholder="Nombre Completo" required class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white">
+            <input name="email" type="email" placeholder="Email" required class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white">
+            <input name="password" type="password" placeholder="Contraseña (min 8)" required class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white">
+            <input name="role_label" placeholder="Rol (ej: Ventas)" value="Operador" class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white">
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left">
+              <thead class="text-slate-400 border-b border-slate-800">
+                <tr><th class="py-2">Módulo</th><th>Ver</th><th>Crear</th><th>Editar</th><th>Eliminar</th><th>Exportar</th></tr>
+              </thead>
+              <tbody class="divide-y divide-slate-800/70">
+                <?php foreach ($modules as $m): $mid = (int) $m['id']; ?>
+                <tr>
+                  <td class="py-2 font-semibold text-white"><?= $e($m['name']) ?></td>
+                  <td><input type="checkbox" name="perms[<?= $mid ?>][view]" value="1" checked></td>
+                  <td><input type="checkbox" name="perms[<?= $mid ?>][create]" value="1"></td>
+                  <td><input type="checkbox" name="perms[<?= $mid ?>][edit]" value="1"></td>
+                  <td><input type="checkbox" name="perms[<?= $mid ?>][delete]" value="1"></td>
+                  <td><input type="checkbox" name="perms[<?= $mid ?>][export]" value="1"></td>
+                </tr>
+                <?php endforeach; ?>
+              </tbody>
+            </table>
+          </div>
+          <button class="px-6 py-2.5 rounded-xl bg-gradient-to-r from-[#0A3B75] to-[#0099CC] text-white font-semibold">Crear Usuario con Permisos</button>
+        </form>
+      </section>
+
+      <!-- TAB: SEO & POSITION -->
+      <section x-show="tab === 'seo'" class="glass-card rounded-2xl p-6 space-y-4">
+        <h2 class="text-lg font-bold text-white">SEO Position, Meta Descriptions & Score</h2>
+        <?php foreach ($seoList as $seo): ?>
+        <form method="POST" action="/admin/seo/save" class="p-4 rounded-xl bg-slate-900/70 border border-slate-800 space-y-2 text-xs">
+          <input type="hidden" name="_csrf" value="<?= $e($csrf) ?>">
+          <input type="hidden" name="id" value="<?= (int) $seo['id'] ?>">
+          <div class="flex justify-between items-center">
+            <strong class="text-cyan-400 font-mono">URL: <?= $e($seo['page_slug']) ?></strong>
+            <span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300">SEO Score: <?= (int) $seo['seo_score'] ?>/100 · Posición Google #<?= (int) $seo['current_position'] ?></span>
+          </div>
+          <input name="meta_title" value="<?= $e($seo['meta_title']) ?>" class="w-full px-3 py-2 rounded-lg bg-slate-800 border border-slate-700 text-white">
+          <textarea name="meta_description" rows="2" class="w-full px-3 py-2 rounded-lg bg-slate-800 border border-slate-700 text-white"><?= $e($seo['meta_description']) ?></textarea>
+          <div class="grid sm:grid-cols-3 gap-2">
+            <input name="focus_keyword" value="<?= $e($seo['focus_keyword']) ?>" placeholder="Focus Keyword" class="px-3 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-white">
+            <input name="meta_keywords" value="<?= $e($seo['meta_keywords']) ?>" placeholder="Keywords" class="px-3 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-white">
+            <input name="current_position" type="number" value="<?= (int) $seo['current_position'] ?>" placeholder="Posición" class="px-3 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-white">
+          </div>
+          <button class="px-4 py-1.5 rounded-lg bg-cyan-600 text-white font-semibold">Recalcular Score & Guardar</button>
+        </form>
+        <?php endforeach; ?>
+      </section>
+
+      <!-- TAB: WATCHDOG SECURITY -->
+      <section x-show="tab === 'watchdog'" class="space-y-6">
+        <div class="glass-card rounded-2xl p-6">
+          <h2 class="text-lg font-bold text-white mb-3">WatchDog — Integridad de Archivos Core (SHA-256)</h2>
+          <div class="grid sm:grid-cols-2 gap-3 text-xs">
+            <?php foreach ($integrity as $f): ?>
+            <div class="p-3 rounded-xl bg-slate-900/70 border border-slate-800 flex justify-between">
+              <span class="font-mono text-white"><?= $e($f['file']) ?></span>
+              <span class="text-emerald-400 font-mono"><?= $e($f['sha256']) ?></span>
+            </div>
+            <?php endforeach; ?>
+          </div>
+        </div>
+
+        <div class="glass-card rounded-2xl p-6">
+          <h3 class="text-sm font-bold text-white mb-3">IPs Bloqueadas por WatchDog</h3>
+          <?php if (empty($blockedList)): ?>
+            <p class="text-xs text-emerald-400">Sin amenazas activas. Ninguna IP bloqueada actualmente.</p>
+          <?php else: foreach ($blockedList as $b): ?>
+            <div class="flex items-center justify-between p-2.5 rounded-lg bg-rose-950/30 border border-rose-500/30 text-xs mb-2">
+              <span><strong><?= $e($b['ip_address']) ?></strong> — <?= $e($b['reason']) ?> (hasta <?= $e($b['blocked_until']) ?>)</span>
+              <form method="POST" action="/admin/watchdog/unblock">
+                <input type="hidden" name="_csrf" value="<?= $e($csrf) ?>">
+                <input type="hidden" name="id" value="<?= (int) $b['id'] ?>">
+                <button class="text-cyan-400 hover:underline">Desbloquear</button>
+              </form>
+            </div>
+          <?php endforeach; endif; ?>
+        </div>
+
+        <div class="glass-card rounded-2xl p-6 overflow-x-auto">
+          <h3 class="text-sm font-bold text-white mb-3">Logs Forenses Recientes</h3>
+          <table class="w-full text-xs text-left">
+            <thead class="text-slate-400 border-b border-slate-800">
+              <tr><th class="py-2">Severidad</th><th>Evento</th><th>IP</th><th>Detalle</th><th>Fecha</th></tr>
+            </thead>
+            <tbody class="divide-y divide-slate-800/70">
+              <?php foreach ($securityLogs as $sl): ?>
+              <tr>
+                <td class="py-2 font-mono <?= $sl['severity'] === 'critical' ? 'text-rose-400' : 'text-cyan-300' ?>"><?= $e($sl['severity']) ?></td>
+                <td class="font-mono"><?= $e($sl['event_code']) ?></td>
+                <td><?= $e($sl['ip_address']) ?></td>
+                <td><?= $e($sl['details']) ?></td>
+                <td class="text-slate-400"><?= $e($sl['created_at']) ?></td>
+              </tr>
+              <?php endforeach; ?>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <script src="/assets/js/bluecode-app.js"></script>
+  <script>
+    if (window.ApexCharts) {
+      new ApexCharts(document.querySelector('#chart-funnel'), {
+        chart: { type: 'bar', height: 240, toolbar: { show: false }, foreColor: '#94A3B8' },
+        series: [{ name: 'Eventos', data: [<?= $metrics['page_views'] ?>, <?= $metrics['total_clicks'] ?>, <?= $metrics['cart_adds'] ?>, <?= $metrics['orders_count'] ?>, <?= $metrics['demos_total'] ?>] }],
+        xaxis: { categories: ['Vistas', 'Clicks', 'Carrito', 'Ventas', 'Demos 15d'] },
+        colors: ['#0099CC'],
+        plotOptions: { bar: { borderRadius: 6 } },
+        grid: { borderColor: '#1E293B' }
+      }).render();
+    }
+  </script>
+</body>
+</html>

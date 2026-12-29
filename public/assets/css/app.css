@@ -1,0 +1,107 @@
+:root {
+  --bc-navy: #0A3B75;
+  --bc-navy-dark: #060D1A;
+  --bc-cyan: #0099CC;
+  --bc-cyan-bright: #00C2FF;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: #060D1A;
+  color: #E2E8F0;
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  overflow-x: hidden;
+}
+
+/* Glassmorphism Header & Panels */
+.glass-nav {
+  background: rgba(6, 13, 26, 0.65);
+  backdrop-filter: blur(18px) saturate(180%);
+  -webkit-backdrop-filter: blur(18px) saturate(180%);
+  border-bottom: 1px solid rgba(56, 189, 248, 0.18);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.35);
+}
+
+.glass-card {
+  background: rgba(15, 28, 52, 0.58);
+  backdrop-filter: blur(14px) saturate(150%);
+  -webkit-backdrop-filter: blur(14px) saturate(150%);
+  border: 1px solid rgba(56, 189, 248, 0.16);
+  transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.glass-card:hover {
+  transform: translateY(-4px);
+  border-color: rgba(0, 194, 255, 0.45);
+  box-shadow: 0 16px 40px rgba(0, 153, 204, 0.16);
+}
+
+/* 3-Second Splash Screen */
+#bc-splash {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: radial-gradient(circle at center, #0D264B 0%, #060D1A 70%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  transition: opacity 0.65s ease, visibility 0.65s ease;
+}
+
+#bc-splash.splash-hidden {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.splash-logo-pulse {
+  animation: bcPulse 1.8s ease-in-out infinite;
+  filter: drop-shadow(0 0 28px rgba(0, 153, 204, 0.45));
+}
+
+@keyframes bcPulse {
+  0%, 100% { transform: scale(1); filter: drop-shadow(0 0 22px rgba(0, 153, 204, 0.35)); }
+  50% { transform: scale(1.04); filter: drop-shadow(0 0 38px rgba(0, 194, 255, 0.7)); }
+}
+
+.splash-progress-bar {
+  width: 240px;
+  height: 3px;
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 999px;
+  overflow: hidden;
+  margin-top: 28px;
+}
+
+.splash-progress-fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, #0A3B75, #00C2FF);
+  animation: bcLoad 3s linear forwards;
+}
+
+@keyframes bcLoad {
+  from { width: 0%; }
+  to { width: 100%; }
+}
+
+/* Hero Gradient Mesh */
+.hero-mesh {
+  background:
+    radial-gradient(ellipse 80% 60% at 20% 10%, rgba(0, 153, 204, 0.18), transparent 60%),
+    radial-gradient(ellipse 70% 50% at 85% 30%, rgba(10, 59, 117, 0.32), transparent 60%),
+    #060D1A;
+}
+
+/* SweetAlert2 Custom Glass Theme */
+.swal2-popup.bc-swal {
+  background: rgba(10, 22, 44, 0.92) !important;
+  backdrop-filter: blur(18px) !important;
+  border: 1px solid rgba(0, 194, 255, 0.3) !important;
+  color: #F1F5F9 !important;
+  border-radius: 18px !important;
+}
