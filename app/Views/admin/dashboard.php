@@ -111,7 +111,7 @@ $e = [SecurityService::class, 'e'];
 
       <!-- TAB: PRODUCTS CRUD -->
       <section x-show="tab === 'products'" class="space-y-6"
-               x-data="{ prodForm: { id: 0, sku: '', name: '', category: 'Escritorio (.EXE)', price_ars: '', price_usd: '', demo_type: 'exe', demo_target: '', version: '1.0.0', short_description: '', tech_stack: '', demo_days: 15 }, resetProd() { this.prodForm = { id: 0, sku: '', name: '', category: 'Escritorio (.EXE)', price_ars: '', price_usd: '', demo_type: 'exe', demo_target: '', version: '1.0.0', short_description: '', tech_stack: '', demo_days: 15 }; } }">
+               x-data="{ prodForm: { id: 0, sku: '', name: '', category: 'Escritorio (.EXE)', price_ars: '', price_usd: '', demo_type: 'exe', demo_target: '', version: '1.0.0', short_description: '', tech_stack: '', demo_days: 15, image_url: '' }, resetProd() { this.prodForm = { id: 0, sku: '', name: '', category: 'Escritorio (.EXE)', price_ars: '', price_usd: '', demo_type: 'exe', demo_target: '', version: '1.0.0', short_description: '', tech_stack: '', demo_days: 15, image_url: '' }; } }">
         <div id="product-form-box" class="glass-card rounded-2xl p-6">
           <div class="flex items-center justify-between mb-4">
             <h2 class="text-lg font-bold text-white" x-text="prodForm.id > 0 ? 'Editando Producto: ' + prodForm.sku : 'Agregar Nuevo Producto (CRUD Autoajustable)'"></h2>
@@ -119,9 +119,10 @@ $e = [SecurityService::class, 'e'];
               Cancelar Edición
             </button>
           </div>
-          <form method="POST" action="/admin/products/save" class="grid sm:grid-cols-3 gap-3 text-xs">
+          <form method="POST" action="/admin/products/save" enctype="multipart/form-data" class="grid sm:grid-cols-3 gap-3 text-xs">
             <input type="hidden" name="_csrf" value="<?= $e($csrf) ?>">
             <input type="hidden" name="id" x-model="prodForm.id">
+            <input type="hidden" name="existing_image_url" x-model="prodForm.image_url">
             <input name="sku" x-model="prodForm.sku" placeholder="SKU (ej: BC-NEW-11)" required class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white">
             <input name="name" x-model="prodForm.name" placeholder="Nombre del Producto" required class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white">
             <input name="category" x-model="prodForm.category" placeholder="Categoría" class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white">
@@ -137,6 +138,18 @@ $e = [SecurityService::class, 'e'];
             <input name="version" x-model="prodForm.version" placeholder="Versión" class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white">
             <input name="tech_stack" x-model="prodForm.tech_stack" placeholder="Stack Tecnológico (opcional)" class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white sm:col-span-2">
             <input name="demo_days" x-model="prodForm.demo_days" type="number" min="1" placeholder="Días Trial" class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white">
+            <div class="sm:col-span-3 flex flex-wrap items-center gap-3 p-3 rounded-xl bg-slate-900/80 border border-slate-700/80">
+              <div class="flex-1 min-w-[200px]">
+                <label class="block text-[11px] text-slate-300 mb-1">Captura de pantalla del producto (PNG, JPG o WebP — máx. 5MB)</label>
+                <input type="file" name="product_image" accept="image/png,image/jpeg,image/webp" class="w-full text-xs text-slate-400 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-cyan-500/20 file:text-cyan-300">
+              </div>
+              <template x-if="prodForm.image_url">
+                <div class="flex items-center gap-2">
+                  <img :src="prodForm.image_url" alt="Vista previa" class="h-12 w-20 object-cover rounded-lg border border-cyan-500/40">
+                  <span class="text-[11px] text-emerald-400">Imagen actual</span>
+                </div>
+              </template>
+            </div>
             <input name="short_description" x-model="prodForm.short_description" placeholder="Descripción corta" required class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white sm:col-span-3">
             <button type="submit" class="sm:col-span-3 py-2.5 rounded-xl font-semibold text-white bg-gradient-to-r from-[#0A3B75] to-[#0099CC]" x-text="prodForm.id > 0 ? 'Actualizar Producto' : 'Guardar Producto'"></button>
           </form>
@@ -145,7 +158,7 @@ $e = [SecurityService::class, 'e'];
         <div class="glass-card rounded-2xl p-6 overflow-x-auto">
           <table class="w-full text-xs text-left">
             <thead class="text-slate-400 border-b border-slate-800">
-              <tr><th class="py-2">SKU</th><th>Producto</th><th>Demo</th><th>Precio ARS</th><th>Acciones</th></tr>
+              <tr><th class="py-2">Img</th><th>SKU</th><th>Producto</th><th>Demo</th><th>Precio ARS</th><th>Acciones</th></tr>
             </thead>
             <tbody class="divide-y divide-slate-800/70">
               <?php foreach ($products as $p):
@@ -162,9 +175,17 @@ $e = [SecurityService::class, 'e'];
                     'tech_stack' => (string) ($p['tech_stack'] ?? ''),
                     'demo_days' => (int) $p['demo_days'],
                     'short_description' => $p['short_description'],
+                    'image_url' => (string) ($p['image_url'] ?? ''),
                 ], JSON_UNESCAPED_UNICODE), ENT_QUOTES, 'UTF-8');
               ?>
               <tr>
+                <td class="py-2">
+                  <?php if (!empty($p['image_url'])): ?>
+                    <img src="<?= $e($p['image_url']) ?>" alt="" class="w-12 h-8 object-cover rounded-md border border-slate-700">
+                  <?php else: ?>
+                    <div class="w-12 h-8 rounded-md bg-slate-800 border border-slate-700 flex items-center justify-center text-[10px] text-slate-500">—</div>
+                  <?php endif; ?>
+                </td>
                 <td class="py-2.5 font-mono text-cyan-400"><?= $e($p['sku']) ?></td>
                 <td class="font-semibold text-white"><?= $e($p['name']) ?></td>
                 <td><?= $e($p['demo_type']) ?> (<?= (int) $p['demo_days'] ?>d)</td>

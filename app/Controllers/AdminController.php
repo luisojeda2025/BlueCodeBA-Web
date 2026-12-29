@@ -150,12 +150,30 @@ class AdminController
         $demoTarget = trim((string) ($_POST['demo_target'] ?? ''));
         $demoDays = max(1, (int) ($_POST['demo_days'] ?? 15));
 
+        $imageUrl = trim((string) ($_POST['existing_image_url'] ?? ''));
+        if (!empty($_FILES['product_image']['tmp_name']) && $_FILES['product_image']['error'] === UPLOAD_ERR_OK) {
+            $finfo = finfo_open(FILEINFO_MIME_TYPE);
+            $mime = finfo_file($finfo, $_FILES['product_image']['tmp_name']);
+            finfo_close($finfo);
+            $allowedImg = ['image/png' => 'png', 'image/jpeg' => 'jpg', 'image/webp' => 'webp'];
+            if (isset($allowedImg[$mime]) && $_FILES['product_image']['size'] <= 5 * 1024 * 1024) {
+                $imgDir = dirname(__DIR__, 2) . '/public/assets/img/products';
+                if (!is_dir($imgDir)) {
+                    mkdir($imgDir, 0755, true);
+                }
+                $imgName = 'prod_' . bin2hex(random_bytes(8)) . '.' . $allowedImg[$mime];
+                if (move_uploaded_file($_FILES['product_image']['tmp_name'], $imgDir . '/' . $imgName)) {
+                    $imageUrl = '/assets/img/products/' . $imgName;
+                }
+            }
+        }
+
         if ($id > 0) {
-            $stmt = $pdo->prepare('UPDATE products SET sku=?, name=?, slug=?, category=?, short_description=?, description=?, tech_stack=?, version=?, price_ars=?, price_usd=?, demo_type=?, demo_target=?, demo_days=? WHERE id=?');
-            $stmt->execute([$sku, $name, $slug, $cat, $short, $desc, $stack, $ver, $ars, $usd, $demoType, $demoTarget, $demoDays, $id]);
+            $stmt = $pdo->prepare('UPDATE products SET sku=?, name=?, slug=?, category=?, short_description=?, description=?, tech_stack=?, version=?, price_ars=?, price_usd=?, demo_type=?, demo_target=?, demo_days=?, image_url=? WHERE id=?');
+            $stmt->execute([$sku, $name, $slug, $cat, $short, $desc, $stack, $ver, $ars, $usd, $demoType, $demoTarget, $demoDays, $imageUrl ?: null, $id]);
         } else {
-            $stmt = $pdo->prepare('INSERT INTO products (sku, name, slug, category, short_description, description, tech_stack, version, price_ars, price_usd, demo_type, demo_target, demo_days, is_active) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,1)');
-            $stmt->execute([$sku, $name, $slug . '-' . rand(10, 99), $cat, $short, $desc, $stack, $ver, $ars, $usd, $demoType, $demoTarget, $demoDays]);
+            $stmt = $pdo->prepare('INSERT INTO products (sku, name, slug, category, short_description, description, tech_stack, version, price_ars, price_usd, demo_type, demo_target, demo_days, image_url, is_active) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,1)');
+            $stmt->execute([$sku, $name, $slug . '-' . rand(10, 99), $cat, $short, $desc, $stack, $ver, $ars, $usd, $demoType, $demoTarget, $demoDays, $imageUrl ?: null]);
         }
         header('Location: /admin#tab-products');
         exit;

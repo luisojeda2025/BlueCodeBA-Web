@@ -71,7 +71,7 @@ function bc_social_svg(string $platform): string {
   <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
   <link rel="stylesheet" href="/assets/css/app.css">
 </head>
-<body class="antialiased selection:bg-cyan-500/30" data-notif-role="client" x-data="{ category: 'Todos', mobileMenu: false }">
+<body class="antialiased selection:bg-cyan-500/30" data-notif-role="client" x-data="{ category: 'Todos', viewMode: 'cards', mobileMenu: false }">
 
   <!-- 3-Second Brand Splash Screen -->
   <div id="bc-splash" data-duration="<?= $splashMs ?>">
@@ -172,28 +172,45 @@ function bc_social_svg(string $platform): string {
 
   <!-- Catálogo de Productos & Demos -->
   <section id="productos" class="py-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-    <div class="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
+    <div class="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-6">
       <div>
         <span class="text-xs font-mono uppercase tracking-widest text-cyan-400">Catálogo & Trials 15 Días</span>
         <h2 class="text-3xl sm:text-4xl font-bold text-white mt-2">Nuestros Productos de Software</h2>
       </div>
-      <div class="flex flex-wrap gap-2">
-        <?php
-        $cats = ['Todos'];
-        foreach ($products as $p) {
-            if (!in_array($p['category'], $cats, true)) $cats[] = $p['category'];
-        }
-        foreach ($cats as $cat): ?>
-          <button @click="category = '<?= $e($cat) ?>'"
-                  :class="category === '<?= $e($cat) ?>' ? 'bg-cyan-500 text-slate-950 font-semibold' : 'bg-slate-900 text-slate-300 border border-slate-700/70'"
-                  class="px-3.5 py-1.5 rounded-full text-xs transition">
-            <?= $e($cat) ?>
-          </button>
-        <?php endforeach; ?>
+      <!-- Selector Cards / Lista -->
+      <div class="inline-flex items-center gap-1 p-1 rounded-xl bg-slate-900/90 border border-slate-700/70 self-start md:self-auto">
+        <button type="button" @click="viewMode = 'cards'"
+                :class="viewMode === 'cards' ? 'bg-gradient-to-r from-[#0A3B75] to-[#0099CC] text-white font-semibold' : 'text-slate-400 hover:text-white'"
+                class="px-3.5 py-1.5 rounded-lg text-xs flex items-center gap-1.5 transition" data-track="view_cards">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+          Cards
+        </button>
+        <button type="button" @click="viewMode = 'list'"
+                :class="viewMode === 'list' ? 'bg-gradient-to-r from-[#0A3B75] to-[#0099CC] text-white font-semibold' : 'text-slate-400 hover:text-white'"
+                class="px-3.5 py-1.5 rounded-lg text-xs flex items-center gap-1.5 transition" data-track="view_list">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>
+          Lista
+        </button>
       </div>
     </div>
 
-    <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+    <div class="flex flex-wrap gap-2 mb-8">
+      <?php
+      $cats = ['Todos'];
+      foreach ($products as $p) {
+          if (!in_array($p['category'], $cats, true)) $cats[] = $p['category'];
+      }
+      foreach ($cats as $cat): ?>
+        <button @click="category = '<?= $e($cat) ?>'"
+                :class="category === '<?= $e($cat) ?>' ? 'bg-cyan-500 text-slate-950 font-semibold' : 'bg-slate-900 text-slate-300 border border-slate-700/70'"
+                class="px-3.5 py-1.5 rounded-full text-xs transition">
+          <?= $e($cat) ?>
+        </button>
+      <?php endforeach; ?>
+    </div>
+
+    <!-- Vista CARDS -->
+    <div x-show="viewMode === 'cards'" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
       <?php foreach ($products as $p):
         $pJson = htmlspecialchars(json_encode([
             'id' => (int) $p['id'],
@@ -204,6 +221,16 @@ function bc_social_svg(string $platform): string {
       ?>
       <article x-show="category === 'Todos' || category === '<?= $e($p['category']) ?>'" class="glass-card rounded-2xl p-6 flex flex-col justify-between">
         <div>
+          <div class="mb-4 rounded-xl overflow-hidden border border-slate-800 bg-slate-900/80 h-44 flex items-center justify-center">
+            <?php if (!empty($p['image_url'])): ?>
+              <img src="<?= $e($p['image_url']) ?>" alt="<?= $e($p['name']) ?>" loading="lazy" class="w-full h-full object-cover">
+            <?php else: ?>
+              <div class="text-center p-4 space-y-2">
+                <img src="/assets/img/logo.png" alt="Blue Code BA" class="h-8 mx-auto opacity-60">
+                <div class="text-[11px] font-mono text-cyan-400/70"><?= $e($p['sku']) ?></div>
+              </div>
+            <?php endif; ?>
+          </div>
           <div class="flex items-center justify-between gap-2 mb-3">
             <span class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-cyan-500/15 text-cyan-300 border border-cyan-500/25">
               <?= $e($p['category']) ?>
@@ -227,6 +254,52 @@ function bc_social_svg(string $platform): string {
             <?php if ($p['demo_type'] !== 'none'): ?>
             <button onclick='openDemoModal(<?= $pJson ?>)' class="px-3 py-2.5 rounded-xl text-xs font-semibold text-cyan-300 bg-slate-900/80 border border-cyan-500/35 hover:bg-cyan-500/15 transition" data-track="demo_<?= $e($p['sku']) ?>">
               <?= $p['demo_type'] === 'web' ? 'Demo Web 15d' : 'Descargar Demo 15d' ?>
+            </button>
+            <?php endif; ?>
+          </div>
+        </div>
+      </article>
+      <?php endforeach; ?>
+    </div>
+
+    <!-- Vista LISTA (con miniatura) -->
+    <div x-show="viewMode === 'list'" class="space-y-4" style="display:none;">
+      <?php foreach ($products as $p):
+        $pJson = htmlspecialchars(json_encode([
+            'id' => (int) $p['id'],
+            'name' => $p['name'],
+            'price_ars' => (float) $p['price_ars'],
+            'demo_type' => $p['demo_type'],
+        ], JSON_UNESCAPED_UNICODE), ENT_QUOTES, 'UTF-8');
+      ?>
+      <article x-show="category === 'Todos' || category === '<?= $e($p['category']) ?>'" class="glass-card rounded-2xl p-4 sm:p-5 flex flex-col md:flex-row items-start md:items-center gap-5">
+        <div class="w-full md:w-32 h-24 shrink-0 rounded-xl overflow-hidden border border-slate-800 bg-slate-900/80 flex items-center justify-center">
+          <?php if (!empty($p['image_url'])): ?>
+            <img src="<?= $e($p['image_url']) ?>" alt="<?= $e($p['name']) ?>" loading="lazy" class="w-full h-full object-cover">
+          <?php else: ?>
+            <img src="/assets/img/logo.png" alt="Blue Code BA" class="h-6 opacity-60">
+          <?php endif; ?>
+        </div>
+        <div class="flex-1 min-w-0 space-y-1">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-cyan-500/15 text-cyan-300 border border-cyan-500/25"><?= $e($p['category']) ?></span>
+            <span class="text-xs font-mono text-slate-400">v<?= $e($p['version']) ?></span>
+          </div>
+          <h3 class="text-lg font-bold text-white"><?= $e($p['name']) ?></h3>
+          <p class="text-xs text-slate-300"><?= $e($p['short_description']) ?></p>
+        </div>
+        <div class="w-full md:w-auto flex flex-col sm:flex-row md:flex-col items-start sm:items-center md:items-end gap-3 shrink-0">
+          <div class="text-right">
+            <div class="text-xl font-extrabold text-white">$<?= number_format((float) $p['price_ars'], 0, ',', '.') ?> <span class="text-xs font-normal text-slate-400">ARS</span></div>
+            <div class="text-[11px] text-slate-400">USD $<?= number_format((float) $p['price_usd'], 0, ',', '.') ?></div>
+          </div>
+          <div class="flex gap-2">
+            <button onclick='addToCart(<?= $pJson ?>)' class="px-3.5 py-2 rounded-xl text-xs font-semibold text-white bg-gradient-to-r from-[#0A3B75] to-[#0099CC] hover:opacity-95 transition">
+              Agregar al Carrito
+            </button>
+            <?php if ($p['demo_type'] !== 'none'): ?>
+            <button onclick='openDemoModal(<?= $pJson ?>)' class="px-3.5 py-2 rounded-xl text-xs font-semibold text-cyan-300 bg-slate-900/80 border border-cyan-500/35 hover:bg-cyan-500/15 transition">
+              <?= $p['demo_type'] === 'web' ? 'Demo Web' : 'Demo 15d' ?>
             </button>
             <?php endif; ?>
           </div>
